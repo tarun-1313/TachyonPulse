@@ -1,0 +1,38 @@
+import React from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import DashboardLayout from "./components/layout/DashboardLayout";
+import { useBackendHealth } from "./hooks/useBackendHealth";
+import AlertsPage from "./pages/AlertsPage";
+import FlameGraphsPage from "./pages/FlameGraphsPage";
+import OverviewPage from "./pages/OverviewPage";
+import PythonProfilerPage from "./pages/PythonProfilerPage";
+import ReportsPage from "./pages/ReportsPage";
+import SettingsPage from "./pages/SettingsPage";
+import WebsitesPage from "./pages/WebsitesPage";
+
+export default function App() {
+  const backendHealth = useBackendHealth();
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/"
+          element={<DashboardLayout backendHealth={backendHealth} />}
+        >
+          <Route
+            index
+            element={<OverviewPage backendHealth={backendHealth} />}
+          />
+          <Route path="websites" element={<WebsitesPage />} />
+          <Route path="profiler" element={<PythonProfilerPage />} />
+          <Route path="flame-graphs" element={<FlameGraphsPage />} />
+          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}

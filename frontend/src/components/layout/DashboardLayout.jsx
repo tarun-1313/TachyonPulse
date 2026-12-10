@@ -1,0 +1,41 @@
+import React, { useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import Sidebar from "./Sidebar";
+import Topbar from "./Topbar";
+
+const PAGE_TITLES = {
+  "/": "Overview",
+  "/websites": "Websites",
+  "/profiler": "Python Profiler",
+  "/flame-graphs": "Flame Graphs",
+  "/alerts": "Alerts",
+  "/reports": "Reports",
+  "/settings": "Settings",
+};
+
+export default function DashboardLayout({ backendHealth }) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
+  const pageTitle = PAGE_TITLES[location.pathname] || "TachyonPulse";
+
+  return (
+    <div className="flex min-h-screen bg-[#0B0F19] text-slate-100">
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar
+          pageTitle={pageTitle}
+          backendHealth={backendHealth}
+          onMenuClick={() => setSidebarOpen(true)}
+        />
+
+        <main className="flex-1 p-4 sm:p-6">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
