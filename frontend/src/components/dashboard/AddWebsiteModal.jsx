@@ -38,23 +38,23 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#172B3A]/40 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-website-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#263244] bg-[#151D2B] p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#263244] pb-3">
+      <div className="w-full max-w-md rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-6 shadow-card-hover">
+        <div className="flex items-center justify-between border-b border-[#E3E9ED] pb-3">
           <h2
             id="add-website-title"
-            className="text-base font-semibold text-white"
+            className="text-base font-semibold text-[#172B3A]"
           >
             Add Website
           </h2>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1 text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -65,7 +65,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
           <div>
             <label
               htmlFor="website-name"
-              className="block text-xs font-medium text-slate-300"
+              className="block text-xs font-medium text-[#172B3A]"
             >
               Website Name
             </label>
@@ -78,17 +78,17 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
                 if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
               }}
               placeholder="e.g., Production API"
-              className="mt-1.5 w-full rounded-lg border border-[#263244] bg-[#0B0F19] px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-2 text-sm text-[#172B3A] placeholder-[#718096] transition-colors focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
             />
             {errors.name && (
-              <p className="mt-1 text-xs text-rose-400">{errors.name}</p>
+              <p className="mt-1 text-xs text-[#D95757]">{errors.name}</p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="website-url"
-              className="block text-xs font-medium text-slate-300"
+              className="block text-xs font-medium text-[#172B3A]"
             >
               Website URL
             </label>
@@ -101,14 +101,14 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
                 if (errors.url) setErrors((prev) => ({ ...prev, url: "" }));
               }}
               placeholder="https://example.com"
-              className="mt-1.5 w-full rounded-lg border border-[#263244] bg-[#0B0F19] px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-2 text-sm text-[#172B3A] placeholder-[#718096] transition-colors focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
             />
             {errors.url && (
-              <p className="mt-1 text-xs text-rose-400">{errors.url}</p>
+              <p className="mt-1 text-xs text-[#D95757]">{errors.url}</p>
             )}
           </div>
 
-          <p className="rounded-lg border border-[#263244] bg-[#0B0F19] p-3 text-xs text-slate-400">
+          <p className="rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] p-3 text-xs text-[#718096]">
             Week 1 Note: Websites are stored in temporary frontend state.
             Backend persistence and active uptime checks will be enabled in Week
             2.
@@ -118,13 +118,13 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-lg border border-[#263244] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+              className="rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-500"
+              className="rounded-[10px] bg-[#087E8B] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#066873]"
             >
               Save Website
             </button>

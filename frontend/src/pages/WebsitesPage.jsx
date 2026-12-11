@@ -18,12 +18,12 @@ export default function WebsitesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#263244] bg-[#151D2B] p-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-[#172B3A]">
             Monitored Websites
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[#718096]">
             Register target URLs for availability and response-time tracking.
             Active HTTP checks will be enabled in Week 2.
           </p>
@@ -32,30 +32,30 @@ export default function WebsitesPage() {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 self-start rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-blue-500 sm:self-auto"
+          className="inline-flex items-center gap-2 self-start rounded-[10px] bg-[#087E8B] px-4 py-2 text-xs font-medium text-white shadow-card transition-colors duration-150 hover:bg-[#066873] sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           Add Website
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[#263244] bg-[#151D2B]">
+      <div className="overflow-hidden rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#263244] bg-[#111827] text-xs uppercase tracking-wider text-slate-400">
+            <thead className="border-b border-[#E3E9ED] bg-[#F4F7F8] text-xs uppercase tracking-wider text-[#718096]">
               <tr>
-                <th className="px-5 py-3.5 font-medium">Website Name</th>
-                <th className="px-5 py-3.5 font-medium">URL</th>
-                <th className="px-5 py-3.5 font-medium">Status</th>
-                <th className="px-5 py-3.5 font-medium text-right">Actions</th>
+                <th className="px-5 py-3.5 font-semibold">Website Name</th>
+                <th className="px-5 py-3.5 font-semibold">URL</th>
+                <th className="px-5 py-3.5 font-semibold">Status</th>
+                <th className="px-5 py-3.5 text-right font-semibold">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#263244]">
+            <tbody className="divide-y divide-[#E3E9ED]">
               {websites.length === 0 ? (
                 <tr>
                   <td
                     colSpan={4}
-                    className="px-5 py-10 text-center text-sm text-slate-400"
+                    className="px-5 py-12 text-center text-sm text-[#718096]"
                   >
                     No websites registered yet. Click &ldquo;Add Website&rdquo;
                     to add one.
@@ -65,16 +65,18 @@ export default function WebsitesPage() {
                 websites.map((site) => (
                   <tr
                     key={site.id}
-                    className="transition-colors hover:bg-[#111827]/50"
+                    className="transition-colors duration-150 hover:bg-[#F4F7F8]/70"
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/15 text-blue-400">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#087E8B]/10 text-[#087E8B]">
                           <Globe className="h-4 w-4" />
                         </div>
                         <div>
-                          <p className="font-medium text-white">{site.name}</p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="font-medium text-[#172B3A]">
+                            {site.name}
+                          </p>
+                          <p className="text-[11px] text-[#718096]">
                             {site.addedAt}
                           </p>
                         </div>
@@ -85,7 +87,7 @@ export default function WebsitesPage() {
                         href={site.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#087E8B] hover:underline"
                       >
                         <span>{site.url}</span>
                         <ExternalLink className="h-3 w-3" />
@@ -98,7 +100,7 @@ export default function WebsitesPage() {
                       <button
                         type="button"
                         onClick={() => handleRemoveWebsite(site.id)}
-                        className="rounded-md p-1.5 text-slate-400 hover:bg-rose-500/10 hover:text-rose-400"
+                        className="rounded-lg p-1.5 text-[#718096] transition-colors hover:bg-[#D95757]/10 hover:text-[#D95757]"
                         aria-label={`Remove ${site.name}`}
                       >
                         <Trash2 className="h-4 w-4" />

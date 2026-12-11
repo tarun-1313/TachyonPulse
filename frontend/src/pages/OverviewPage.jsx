@@ -1,15 +1,17 @@
 import React from "react";
 import {
-  Activity,
   AlertTriangle,
   CheckCircle2,
   Cpu,
   Gauge,
   Globe,
-  WifiOff,
+  RefreshCw,
 } from "lucide-react";
 import SummaryCard from "../components/dashboard/SummaryCard";
-import PerformanceCharts from "../components/dashboard/PerformanceCharts";
+import {
+  ProfilerPerformanceCharts,
+  WebsitePerformanceCharts,
+} from "../components/dashboard/PerformanceCharts";
 import RecentActivity from "../components/dashboard/RecentActivity";
 import { DEMO_SUMMARY_METRICS } from "../utils/demoData";
 
@@ -23,53 +25,62 @@ const METRIC_ICONS = {
 
 export default function OverviewPage({ backendHealth }) {
   const { status, healthData, errorMessage, refresh } = backendHealth;
+  const isConnected = status === "connected";
+  const isChecking = status === "checking";
 
   return (
     <div className="space-y-6">
-      {/* Live Backend Connection Banner */}
-      <div
-        className={`flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${
-          status === "connected"
-            ? "border-emerald-500/30 bg-emerald-500/10"
-            : status === "checking"
-              ? "border-blue-500/30 bg-blue-500/10"
-              : "border-rose-500/30 bg-rose-500/10"
-        }`}
-      >
-        <div className="flex items-start gap-3 sm:items-center">
-          {status === "connected" ? (
-            <Activity className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400 sm:mt-0" />
-          ) : (
-            <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-rose-400 sm:mt-0" />
-          )}
-          <div>
-            <p className="text-sm font-medium text-white">
-              {status === "connected"
-                ? `Backend Connected — ${healthData?.application} v${healthData?.version}`
-                : status === "checking"
-                  ? "Checking TachyonPulse backend connection..."
+      {/* Compact Backend Status Banner */}
+      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-3 shadow-card sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <span
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              isConnected
+                ? "bg-[#159B72]"
+                : isChecking
+                  ? "bg-[#4C9FAD]"
+                  : "bg-[#D95757]"
+            }`}
+            aria-hidden="true"
+          />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-sm font-semibold text-[#172B3A]">
+              {isConnected
+                ? `${healthData?.application} Backend Healthy`
+                : isChecking
+                  ? "Checking Backend Status..."
                   : "Backend Disconnected"}
-            </p>
-            <p className="text-xs text-slate-300">
-              {status === "connected"
-                ? "GET /api/v1/health responded with status: healthy."
-                : status === "checking"
-                  ? "Attempting to reach GET /api/v1/health."
-                  : `${errorMessage} Start the FastAPI server on port 8000 to connect.`}
-            </p>
+            </span>
+            {isConnected && healthData?.version && (
+              <span className="rounded-md border border-[#E3E9ED] bg-[#F4F7F8] px-2 py-0.5 font-mono text-[11px] font-medium text-[#718096]">
+                v{healthData.version}
+              </span>
+            )}
+            <span className="text-xs text-[#718096]">
+              {isConnected
+                ? "GET /api/v1/health responding normally"
+                : isChecking
+                  ? "Connecting to /api/v1/health..."
+                  : `${errorMessage} Start FastAPI on port 8000 to connect.`}
+            </span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={refresh}
-          className="self-start rounded-lg border border-white/15 bg-[#111827]/70 px-3 py-1.5 text-xs font-medium text-white hover:bg-[#111827] sm:self-auto"
+          className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1.5 text-xs font-medium text-[#172B3A] transition-colors hover:border-[#087E8B]/40 hover:bg-[#FFFFFF] sm:self-auto"
         >
+          <RefreshCw
+            className={`h-3.5 w-3.5 text-[#087E8B] ${
+              isChecking ? "animate-spin" : ""
+            }`}
+          />
           Recheck Health
         </button>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary Metric Cards */}
       <section aria-label="Dashboard summary metrics">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           {DEMO_SUMMARY_METRICS.map((metric) => (
@@ -85,9 +96,22 @@ export default function OverviewPage({ backendHealth }) {
         </div>
       </section>
 
-      {/* Performance Charts */}
-      <section aria-label="Performance charts">
-        <PerformanceCharts />
+      {/* Primary Website Charts */}
+      <section aria-label="Website monitoring charts">
+        <WebsitePerformanceCharts />
+      </section>
+
+      {/* Profiler Charts Section */}
+      <section aria-label="Python profiler charts" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-[#172B3A]">
+            Python Runtime Telemetry Preview
+          </h2>
+          <span className="text-xs text-[#718096]">
+            Sample workload curves
+          </span>
+        </div>
+        <ProfilerPerformanceCharts />
       </section>
 
       {/* Recent Activity */}

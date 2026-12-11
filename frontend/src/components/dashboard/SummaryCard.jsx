@@ -2,11 +2,11 @@ import React from "react";
 import DemoBadge from "../common/DemoBadge";
 
 const ACCENT_CLASSES = {
-  blue: "bg-blue-500/15 text-blue-400 ring-blue-500/30",
-  purple: "bg-purple-500/15 text-purple-400 ring-purple-500/30",
-  green: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30",
-  amber: "bg-amber-500/15 text-amber-400 ring-amber-500/30",
-  red: "bg-rose-500/15 text-rose-400 ring-rose-500/30",
+  blue: "bg-[#087E8B]/10 text-[#087E8B]",
+  purple: "bg-[#4C9FAD]/15 text-[#087E8B]",
+  green: "bg-[#159B72]/10 text-[#159B72]",
+  amber: "bg-[#E5A33D]/15 text-[#B7791F]",
+  red: "bg-[#D95757]/10 text-[#D95757]",
 };
 
 export default function SummaryCard({
@@ -19,10 +19,10 @@ export default function SummaryCard({
   const iconStyle = ACCENT_CLASSES[accent] || ACCENT_CLASSES.blue;
 
   return (
-    <div className="rounded-xl border border-[#263244] bg-[#151D2B] p-4 transition-colors hover:border-slate-600">
+    <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-4 shadow-card transition-all duration-150 hover:border-[#CBD5E1] hover:shadow-card-hover">
       <div className="flex items-start justify-between gap-2">
         <div
-          className={`flex h-9 w-9 items-center justify-center rounded-lg ring-1 ${iconStyle}`}
+          className={`flex h-9 w-9 items-center justify-center rounded-[10px] ${iconStyle}`}
         >
           {Icon && <Icon className="h-4 w-4" />}
         </div>
@@ -30,11 +30,11 @@ export default function SummaryCard({
       </div>
 
       <div className="mt-4">
-        <p className="text-xs font-medium text-slate-400">{label}</p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-white">
+        <p className="text-xs font-medium text-[#718096]">{label}</p>
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-[#172B3A]">
           {value}
         </p>
-        <p className="mt-1 text-[11px] text-slate-500">{subtext}</p>
+        <p className="mt-1 text-[11px] text-[#718096]">{subtext}</p>
       </div>
     </div>
   );

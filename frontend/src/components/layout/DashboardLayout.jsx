@@ -19,7 +19,7 @@ export default function DashboardLayout({ backendHealth }) {
   const pageTitle = PAGE_TITLES[location.pathname] || "TachyonPulse";
 
   return (
-    <div className="flex min-h-screen bg-[#0B0F19] text-slate-100">
+    <div className="flex min-h-screen bg-[#F4F7F8] text-[#172B3A]">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
@@ -33,7 +33,9 @@ export default function DashboardLayout({ backendHealth }) {
         />
 
         <main className="flex-1 p-4 sm:p-6">
-          <Outlet />
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -21,47 +21,65 @@ import {
 } from "../../utils/demoData";
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#111827",
-  border: "1px solid #263244",
-  borderRadius: "8px",
-  color: "#F1F5F9",
+  backgroundColor: "#FFFFFF",
+  border: "1px solid #E3E9ED",
+  borderRadius: "10px",
+  color: "#172B3A",
   fontSize: "12px",
+  boxShadow: "0 4px 12px -2px rgba(23, 43, 58, 0.08)",
 };
 
 function ChartCard({ title, subtitle, children }) {
   return (
-    <div className="rounded-xl border border-[#263244] bg-[#151D2B] p-5">
+    <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card">
       <div className="mb-4 flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold text-white">{title}</h3>
-          <p className="text-xs text-slate-400">{subtitle}</p>
+          <h3 className="text-sm font-semibold text-[#172B3A]">{title}</h3>
+          <p className="text-xs text-[#718096]">{subtitle}</p>
         </div>
-        <DemoBadge label="Sample Data" />
+        <DemoBadge label="Demo Data" />
       </div>
-      <div className="h-56 w-full">{children}</div>
+      <div className="h-60 w-full">{children}</div>
     </div>
   );
 }
 
-export default function PerformanceCharts() {
+export function WebsitePerformanceCharts() {
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <ChartCard
         title="Website Response Time"
         subtitle="Sample HTTP latency trend (ms)"
       >
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={DEMO_RESPONSE_TIME_DATA}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#263244" />
-            <XAxis dataKey="time" stroke="#94A3B8" fontSize={12} />
-            <YAxis stroke="#94A3B8" fontSize={12} unit="ms" />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#E3E9ED"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="time"
+              stroke="#718096"
+              fontSize={12}
+              tickLine={false}
+              axisLine={{ stroke: "#E3E9ED" }}
+            />
+            <YAxis
+              stroke="#718096"
+              fontSize={12}
+              unit="ms"
+              tickLine={false}
+              axisLine={false}
+            />
             <Tooltip contentStyle={TOOLTIP_STYLE} />
             <Line
               type="monotone"
               dataKey="ms"
-              stroke="#3B82F6"
+              stroke="#087E8B"
               strokeWidth={2.5}
-              dot={{ r: 3, fill: "#3B82F6" }}
+              dot={{ r: 3.5, fill: "#087E8B", strokeWidth: 0 }}
+              activeDot={{ r: 5, fill: "#087E8B" }}
               name="Latency (ms)"
             />
           </LineChart>
@@ -70,40 +88,84 @@ export default function PerformanceCharts() {
 
       <ChartCard
         title="Website Availability History"
-        subtitle="Sample 7-day uptime percentage (%)"
+        subtitle="Seven-day uptime history (%)"
       >
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={DEMO_AVAILABILITY_DATA}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#263244" />
-            <XAxis dataKey="day" stroke="#94A3B8" fontSize={12} />
-            <YAxis domain={[98, 100]} stroke="#94A3B8" fontSize={12} unit="%" />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#E3E9ED"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="day"
+              stroke="#718096"
+              fontSize={12}
+              tickLine={false}
+              axisLine={{ stroke: "#E3E9ED" }}
+            />
+            <YAxis
+              domain={[98, 100]}
+              stroke="#718096"
+              fontSize={12}
+              unit="%"
+              tickLine={false}
+              axisLine={false}
+            />
+            <Tooltip
+              contentStyle={TOOLTIP_STYLE}
+              formatter={(value) => [`${value}%`, "Uptime"]}
+            />
             <Bar
               dataKey="uptime"
-              fill="#10B981"
-              radius={[4, 4, 0, 0]}
+              fill="#159B72"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={36}
               name="Uptime (%)"
             />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
+    </div>
+  );
+}
 
+export function ProfilerPerformanceCharts() {
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <ChartCard
         title="Python Process CPU Usage"
         subtitle="Sample CPU utilization (%)"
       >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={DEMO_CPU_DATA}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#263244" />
-            <XAxis dataKey="time" stroke="#94A3B8" fontSize={12} />
-            <YAxis domain={[0, 100]} stroke="#94A3B8" fontSize={12} unit="%" />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#E3E9ED"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="time"
+              stroke="#718096"
+              fontSize={12}
+              tickLine={false}
+              axisLine={{ stroke: "#E3E9ED" }}
+            />
+            <YAxis
+              domain={[0, 100]}
+              stroke="#718096"
+              fontSize={12}
+              unit="%"
+              tickLine={false}
+              axisLine={false}
+            />
             <Tooltip contentStyle={TOOLTIP_STYLE} />
             <Area
               type="monotone"
               dataKey="cpu"
-              stroke="#A855F7"
-              fill="#A855F7"
-              fillOpacity={0.2}
+              stroke="#4C9FAD"
+              fill="#4C9FAD"
+              fillOpacity={0.14}
               strokeWidth={2}
               name="CPU (%)"
             />
@@ -117,22 +179,47 @@ export default function PerformanceCharts() {
       >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={DEMO_MEMORY_DATA}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#263244" />
-            <XAxis dataKey="time" stroke="#94A3B8" fontSize={12} />
-            <YAxis stroke="#94A3B8" fontSize={12} unit="MB" />
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#E3E9ED"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="time"
+              stroke="#718096"
+              fontSize={12}
+              tickLine={false}
+              axisLine={{ stroke: "#E3E9ED" }}
+            />
+            <YAxis
+              stroke="#718096"
+              fontSize={12}
+              unit="MB"
+              tickLine={false}
+              axisLine={false}
+            />
             <Tooltip contentStyle={TOOLTIP_STYLE} />
             <Area
               type="monotone"
               dataKey="mb"
-              stroke="#3B82F6"
-              fill="#3B82F6"
-              fillOpacity={0.2}
+              stroke="#087E8B"
+              fill="#087E8B"
+              fillOpacity={0.12}
               strokeWidth={2}
               name="Memory (MB)"
             />
           </AreaChart>
         </ResponsiveContainer>
       </ChartCard>
+    </div>
+  );
+}
+
+export default function PerformanceCharts() {
+  return (
+    <div className="space-y-6">
+      <WebsitePerformanceCharts />
+      <ProfilerPerformanceCharts />
     </div>
   );
 }
