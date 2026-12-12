@@ -13,7 +13,10 @@ import {
   WebsitePerformanceCharts,
 } from "../components/dashboard/PerformanceCharts";
 import RecentActivity from "../components/dashboard/RecentActivity";
-import { DEMO_SUMMARY_METRICS } from "../utils/demoData";
+import {
+  DEMO_LOCAL_AGENT_STATUS,
+  DEMO_SUMMARY_METRICS,
+} from "../utils/demoData";
 
 const METRIC_ICONS = {
   "total-websites": Globe,
@@ -30,54 +33,76 @@ export default function OverviewPage({ backendHealth }) {
 
   return (
     <div className="space-y-6">
-      {/* Compact Backend Status Banner */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-3 shadow-card sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <span
-            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-              isConnected
-                ? "bg-[#159B72]"
-                : isChecking
-                  ? "bg-[#4C9FAD]"
-                  : "bg-[#D95757]"
-            }`}
-            aria-hidden="true"
-          />
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="text-sm font-semibold text-[#172B3A]">
-              {isConnected
-                ? `${healthData?.application} Backend Healthy`
-                : isChecking
-                  ? "Checking Backend Status..."
-                  : "Backend Disconnected"}
-            </span>
-            {isConnected && healthData?.version && (
-              <span className="rounded-md border border-[#E3E9ED] bg-[#F4F7F8] px-2 py-0.5 font-mono text-[11px] font-medium text-[#718096]">
-                v{healthData.version}
+      {/* Compact Backend & Local Agent Status Strip */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-3 shadow-card sm:flex-row sm:items-center lg:col-span-2">
+          <div className="flex items-center gap-3">
+            <span
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                isConnected
+                  ? "bg-[#159B72]"
+                  : isChecking
+                    ? "bg-[#4C9FAD]"
+                    : "bg-[#D95757]"
+              }`}
+              aria-hidden="true"
+            />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm font-semibold text-[#172B3A]">
+                {isConnected
+                  ? `${healthData?.application} Backend Healthy`
+                  : isChecking
+                    ? "Checking Backend Status..."
+                    : "Backend Disconnected"}
               </span>
-            )}
-            <span className="text-xs text-[#718096]">
-              {isConnected
-                ? "GET /api/v1/health responding normally"
-                : isChecking
-                  ? "Connecting to /api/v1/health..."
-                  : `${errorMessage} Start FastAPI on port 8000 to connect.`}
-            </span>
+              {isConnected && healthData?.version && (
+                <span className="rounded-md border border-[#E3E9ED] bg-[#F4F7F8] px-2 py-0.5 font-mono text-[11px] font-medium text-[#718096]">
+                  v{healthData.version}
+                </span>
+              )}
+              <span className="text-xs text-[#718096]">
+                {isConnected
+                  ? "GET /api/v1/health responding normally"
+                  : isChecking
+                    ? "Connecting to /api/v1/health..."
+                    : `${errorMessage} Start FastAPI on port 8000 to connect.`}
+              </span>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={refresh}
+            className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1.5 text-xs font-medium text-[#172B3A] transition-colors hover:border-[#087E8B]/40 hover:bg-[#FFFFFF] sm:self-auto"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 text-[#087E8B] ${
+                isChecking ? "animate-spin" : ""
+              }`}
+            />
+            Recheck Health
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={refresh}
-          className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1.5 text-xs font-medium text-[#172B3A] transition-colors hover:border-[#087E8B]/40 hover:bg-[#FFFFFF] sm:self-auto"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 text-[#087E8B] ${
-              isChecking ? "animate-spin" : ""
-            }`}
-          />
-          Recheck Health
-        </button>
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-3 shadow-card">
+          <div className="flex items-center gap-3">
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E5A33D]"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-sm font-semibold text-[#172B3A]">
+                Local Agent: {DEMO_LOCAL_AGENT_STATUS.statusLabel}
+              </p>
+              <p className="text-xs text-[#718096]">
+                Localhost &amp; LAN checks (Week 2+)
+              </p>
+            </div>
+          </div>
+          <span className="rounded-md border border-[#E3E9ED] bg-[#F4F7F8] px-2 py-0.5 text-[11px] font-medium text-[#718096]">
+            Placeholder
+          </span>
+        </div>
       </div>
 
       {/* Summary Metric Cards */}

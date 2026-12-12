@@ -102,11 +102,21 @@ export const DEMO_RECENT_ACTIVITY = [
   },
 ];
 
+export const DEMO_LOCAL_AGENT_STATUS = {
+  connected: false,
+  statusLabel: "Disconnected",
+  mode: "Week 1 Placeholder",
+  detail:
+    "Local monitoring agent is not running. Localhost and Local Network checks will execute on your machine once the agent is implemented in Week 2+.",
+};
+
 export const INITIAL_DEMO_WEBSITES = [
   {
     id: "web-1",
     name: "TachyonPulse Docs",
     url: "https://docs.tachyonpulse.dev",
+    targetType: "public",
+    intervalSeconds: 60,
     status: "Not Monitored Yet",
     addedAt: "Demo entry",
   },
@@ -114,14 +124,36 @@ export const INITIAL_DEMO_WEBSITES = [
     id: "web-2",
     name: "Example Public API",
     url: "https://api.example.com/health",
+    targetType: "public",
+    intervalSeconds: 300,
     status: "Not Monitored Yet",
     addedAt: "Demo entry",
   },
   {
     id: "web-3",
-    name: "Local Simulator Health",
-    url: "http://localhost:8001/health",
-    status: "Not Monitored Yet",
+    name: "Local Vite Dev Server",
+    url: "http://localhost:5173",
+    targetType: "localhost",
+    intervalSeconds: 30,
+    status: "Local Agent Offline",
+    addedAt: "Demo entry",
+  },
+  {
+    id: "web-4",
+    name: "Local Simulator API",
+    url: "http://127.0.0.1:8001/health",
+    targetType: "localhost",
+    intervalSeconds: 60,
+    status: "Local Agent Offline",
+    addedAt: "Demo entry",
+  },
+  {
+    id: "web-5",
+    name: "LAN Staging Service",
+    url: "http://192.168.1.50:8000",
+    targetType: "local_network",
+    intervalSeconds: 60,
+    status: "Local Agent Offline",
     addedAt: "Demo entry",
   },
 ];
