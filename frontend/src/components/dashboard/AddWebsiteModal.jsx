@@ -19,6 +19,8 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
   const [url, setUrl] = useState("");
   const [intervalSeconds, setIntervalSeconds] = useState(60);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -26,8 +28,9 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
     targetType === TARGET_TYPES.LOCALHOST ||
     targetType === TARGET_TYPES.LOCAL_NETWORK;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError("");
     const validation = validateWebsiteInput({
       name,
       url,
@@ -39,26 +42,37 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
       return;
     }
 
-    onAdd({
-      id: `web-${Date.now()}`,
-      name: name.trim(),
-      url: url.trim(),
-      targetType,
-      intervalSeconds: Number(intervalSeconds),
-      status: isLocalTarget ? "Local Agent Offline" : "Not Monitored Yet",
-      addedAt: "Added just now (local state)",
-    });
-
-    setName("");
-    setUrl("");
-    setTargetType(TARGET_TYPES.PUBLIC);
-    setIntervalSeconds(60);
-    setErrors({});
-    onClose();
+    setSubmitting(true);
+    try {
+      await onAdd({
+        name: name.trim(),
+        url: url.trim(),
+        target_type: targetType,
+        interval_seconds: Number(intervalSeconds),
+      });
+      setName("");
+      setUrl("");
+      setTargetType(TARGET_TYPES.PUBLIC);
+      setIntervalSeconds(60);
+      setErrors({});
+      onClose();
+    } catch (err) {
+      const detail =
+        err?.response?.data?.detail ||
+        err?.message ||
+        "Failed to register monitoring target.";
+      setSubmitError(
+        typeof detail === "string" ? detail : JSON.stringify(detail)
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleClose = () => {
+    if (submitting) return;
     setErrors({});
+    setSubmitError("");
     onClose();
   };
 
@@ -88,6 +102,12 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
+          {submitError && (
+            <div className="rounded-[10px] border border-[#D95757]/30 bg-[#D95757]/10 p-3 text-xs text-[#D95757]">
+              {submitError}
+            </div>
+          )}
+
           <div>
             <label
               htmlFor="target-type"
@@ -132,7 +152,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
                 if (errors.name) setErrors((prev) => ({ ...prev, name: "" }));
               }}
               placeholder={
-                isLocalTarget ? "e.g., Local FastAPI App" : "e.g., Production API"
+                isLocalTarget ? "e.g., Local FastAPI App" : "e.g., Python.org"
               }
               className="mt-1.5 w-full rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-2 text-sm text-[#172B3A] placeholder-[#718096] transition-colors focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
             />
@@ -190,35 +210,36 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
             )}
           </div>
 
-          {isLocalTarget ? (
+          {isLocalTarget && (
             <div className="flex items-start gap-2.5 rounded-[10px] border border-[#E5A33D]/30 bg-[#E5A33D]/10 p-3 text-xs text-[#172B3A]">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B7791F]" />
               <p className="leading-relaxed">
                 <strong>Local Agent Required:</strong> Localhost and local
-                network URLs are checked by the local monitoring agent on your
-                machine—never directly by a cloud backend.
+                network URLs are checked by the authenticated local agent on
+                your machine, never directly by the cloud backend.
               </p>
             </div>
-          ) : (
-            <p className="rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] p-3 text-xs text-[#718096]">
-              Week 1 Note: Targets are stored in temporary frontend state.
-              PostgreSQL persistence and active checks will be enabled in Week 2.
-            </p>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A]"
+              disabled={submitting}
+              className="rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A] disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-[10px] bg-[#087E8B] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#066873]"
+              disabled={submitting}
+              className="rounded-[10px] bg-[#087E8B] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#066873] disabled:opacity-60"
             >
-              Save Target
+              {submitting
+                ? isLocalTarget
+                  ? "Saving..."
+                  : "Saving & Checking..."
+                : "Save Target"}
             </button>
           </div>
         </form>

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -13,23 +13,60 @@ import {
   WebsitePerformanceCharts,
 } from "../components/dashboard/PerformanceCharts";
 import RecentActivity from "../components/dashboard/RecentActivity";
-import {
-  DEMO_LOCAL_AGENT_STATUS,
-  DEMO_SUMMARY_METRICS,
-} from "../utils/demoData";
-
-const METRIC_ICONS = {
-  "total-websites": Globe,
-  "websites-online": CheckCircle2,
-  "avg-response": Gauge,
-  "connected-agents": Cpu,
-  "active-alerts": AlertTriangle,
-};
+import { agentsService, dashboardService } from "../services/api";
 
 export default function OverviewPage({ backendHealth }) {
   const { status, healthData, errorMessage, refresh } = backendHealth;
   const isConnected = status === "connected";
   const isChecking = status === "checking";
+
+  const [summary, setSummary] = useState(null);
+  const [charts, setCharts] = useState({
+    response_time_series: [],
+    availability_history: [],
+    recent_activity: [],
+  });
+  const [agentMetrics, setAgentMetrics] = useState([]);
+  const [loadError, setLoadError] = useState("");
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const [summaryData, chartsData, agentsData] = await Promise.all([
+        dashboardService.getSummary(),
+        dashboardService.getCharts(),
+        agentsService.listAgents(),
+      ]);
+      setSummary(summaryData);
+      setCharts(chartsData);
+      setLoadError("");
+
+      if (agentsData.length > 0) {
+        const metrics = await agentsService.getAgentMetrics(agentsData[0].id);
+        setAgentMetrics(metrics);
+      } else {
+        setAgentMetrics([]);
+      }
+    } catch (err) {
+      setLoadError(
+        err?.response?.data?.detail ||
+          err?.message ||
+          "Unable to load dashboard metrics."
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+    const timer = setInterval(loadDashboard, 15000);
+    return () => clearInterval(timer);
+  }, [loadDashboard]);
+
+  const handleRecheck = () => {
+    refresh();
+    loadDashboard();
+  };
+
+  const connectedAgents = summary?.connected_agents ?? 0;
 
   return (
     <div className="space-y-6">
@@ -62,7 +99,9 @@ export default function OverviewPage({ backendHealth }) {
               )}
               <span className="text-xs text-[#718096]">
                 {isConnected
-                  ? "GET /api/v1/health responding normally"
+                  ? summary?.database_connected
+                    ? "API & Database connected"
+                    : "GET /api/v1/health responding normally"
                   : isChecking
                     ? "Connecting to /api/v1/health..."
                     : `${errorMessage} Start FastAPI on port 8000 to connect.`}
@@ -72,7 +111,7 @@ export default function OverviewPage({ backendHealth }) {
 
           <button
             type="button"
-            onClick={refresh}
+            onClick={handleRecheck}
             className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1.5 text-xs font-medium text-[#172B3A] transition-colors hover:border-[#087E8B]/40 hover:bg-[#FFFFFF] sm:self-auto"
           >
             <RefreshCw
@@ -87,61 +126,115 @@ export default function OverviewPage({ backendHealth }) {
         <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] px-4 py-3 shadow-card">
           <div className="flex items-center gap-3">
             <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E5A33D]"
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                connectedAgents > 0 ? "bg-[#159B72]" : "bg-[#E5A33D]"
+              }`}
               aria-hidden="true"
             />
             <div>
               <p className="text-sm font-semibold text-[#172B3A]">
-                Local Agent: {DEMO_LOCAL_AGENT_STATUS.statusLabel}
+                Local Agent:{" "}
+                {connectedAgents > 0 ? "Connected" : "Disconnected"}
               </p>
               <p className="text-xs text-[#718096]">
-                Localhost &amp; LAN checks (Week 2+)
+                {connectedAgents > 0
+                  ? `${connectedAgents} active agent(s) reporting`
+                  : "Start local_agent.py for localhost checks"}
               </p>
             </div>
           </div>
-          <span className="rounded-md border border-[#E3E9ED] bg-[#F4F7F8] px-2 py-0.5 text-[11px] font-medium text-[#718096]">
-            Placeholder
-          </span>
         </div>
       </div>
 
-      {/* Summary Metric Cards */}
+      {loadError && (
+        <div className="rounded-xl border border-[#D95757]/30 bg-[#D95757]/10 p-4 text-xs text-[#D95757]">
+          {loadError}
+        </div>
+      )}
+
+      {/* Real Summary Metric Cards */}
       <section aria-label="Dashboard summary metrics">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {DEMO_SUMMARY_METRICS.map((metric) => (
-            <SummaryCard
-              key={metric.id}
-              label={metric.label}
-              value={metric.value}
-              subtext={metric.subtext}
-              accent={metric.accent}
-              icon={METRIC_ICONS[metric.id]}
-            />
-          ))}
+          <SummaryCard
+            label="Total Websites"
+            value={summary ? String(summary.total_websites) : "—"}
+            subtext="Registered in database"
+            accent="blue"
+            icon={Globe}
+          />
+          <SummaryCard
+            label="Websites Online"
+            value={
+              summary
+                ? `${summary.websites_online} / ${summary.total_websites}`
+                : "—"
+            }
+            subtext="Verified by HTTP checks"
+            accent="green"
+            icon={CheckCircle2}
+          />
+          <SummaryCard
+            label="Avg Response Time"
+            value={
+              summary?.avg_response_time_ms != null
+                ? `${summary.avg_response_time_ms} ms`
+                : "—"
+            }
+            subtext={
+              summary?.avg_response_time_ms != null
+                ? "Measured across recent checks"
+                : "No monitoring data available yet"
+            }
+            accent="purple"
+            icon={Gauge}
+          />
+          <SummaryCard
+            label="Connected Python Agents"
+            value={summary ? String(summary.connected_agents) : "—"}
+            subtext={
+              summary
+                ? `${summary.total_agents} registered total`
+                : "Awaiting backend"
+            }
+            accent="amber"
+            icon={Cpu}
+          />
+          <SummaryCard
+            label="Active Alerts"
+            value={summary ? String(summary.active_alerts) : "—"}
+            subtext="Unresolved incidents"
+            accent="red"
+            icon={AlertTriangle}
+          />
         </div>
       </section>
 
-      {/* Primary Website Charts */}
+      {/* Real Website Charts */}
       <section aria-label="Website monitoring charts">
-        <WebsitePerformanceCharts />
+        <WebsitePerformanceCharts
+          responseTimeSeries={charts.response_time_series}
+          availabilityHistory={charts.availability_history}
+        />
       </section>
 
-      {/* Profiler Charts Section */}
+      {/* Real Profiler Charts */}
       <section aria-label="Python profiler charts" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[#172B3A]">
-            Python Runtime Telemetry Preview
+            Python Runtime Telemetry
           </h2>
           <span className="text-xs text-[#718096]">
-            Sample workload curves
+            {agentMetrics.length > 0
+              ? `${agentMetrics.length} recent sample(s)`
+              : "No agent samples recorded yet"}
           </span>
         </div>
-        <ProfilerPerformanceCharts />
+        <ProfilerPerformanceCharts agentMetrics={agentMetrics} />
       </section>
 
-      {/* Recent Activity */}
+      {/* Real Recent Activity */}
       <section aria-label="Recent activity">
-        <RecentActivity />
+        <RecentActivity activities={charts.recent_activity} />
       </section>
     </div>
   );

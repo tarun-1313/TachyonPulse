@@ -5,32 +5,75 @@ const API_BASE_URL =
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 5000,
+  timeout: 15000,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-/**
- * Fetch backend health status from GET /api/v1/health.
- */
 export async function fetchBackendHealth() {
   const response = await apiClient.get("/api/v1/health");
   return response.data;
 }
 
-/**
- * Service layer stub for Website Management (prepared for Week 2 API integration).
- * In Week 1, WebsitesPage uses local temporary state and does not persist to the backend.
- */
 export const websitesService = {
   apiBaseUrl: API_BASE_URL,
   async listWebsites() {
-    // Week 2: return (await apiClient.get("/api/v1/websites")).data;
-    return [];
+    const response = await apiClient.get("/api/v1/websites");
+    return response.data;
   },
   async createWebsite(payload) {
-    // Week 2: return (await apiClient.post("/api/v1/websites", payload)).data;
-    return payload;
+    const response = await apiClient.post("/api/v1/websites", payload);
+    return response.data;
+  },
+  async checkWebsite(websiteId) {
+    const response = await apiClient.post(`/api/v1/websites/${websiteId}/check`);
+    return response.data;
+  },
+  async getHistory(websiteId) {
+    const response = await apiClient.get(
+      `/api/v1/websites/${websiteId}/history`
+    );
+    return response.data;
+  },
+  async deleteWebsite(websiteId) {
+    await apiClient.delete(`/api/v1/websites/${websiteId}`);
+  },
+};
+
+export const dashboardService = {
+  async getSummary() {
+    const response = await apiClient.get("/api/v1/dashboard/summary");
+    return response.data;
+  },
+  async getCharts() {
+    const response = await apiClient.get("/api/v1/dashboard/charts");
+    return response.data;
+  },
+  async getReports() {
+    const response = await apiClient.get("/api/v1/dashboard/reports");
+    return response.data;
+  },
+};
+
+export const agentsService = {
+  async listAgents() {
+    const response = await apiClient.get("/api/v1/agents");
+    return response.data;
+  },
+  async getAgentMetrics(agentId) {
+    const response = await apiClient.get(`/api/v1/agents/${agentId}/metrics`);
+    return response.data;
+  },
+};
+
+export const alertsService = {
+  async listAlerts() {
+    const response = await apiClient.get("/api/v1/alerts");
+    return response.data;
+  },
+  async resolveAlert(alertId) {
+    const response = await apiClient.post(`/api/v1/alerts/${alertId}/resolve`);
+    return response.data;
   },
 };

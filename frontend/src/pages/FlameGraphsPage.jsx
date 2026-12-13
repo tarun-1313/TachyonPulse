@@ -10,13 +10,12 @@ export default function FlameGraphsPage() {
       </div>
       <div className="mt-4 flex items-center justify-center gap-2">
         <h2 className="text-lg font-semibold text-[#172B3A]">Flame Graphs</h2>
-        <DemoBadge label="Coming Soon" />
+        <DemoBadge label="Not Implemented Yet" />
       </div>
       <p className="mx-auto mt-2 max-w-lg text-sm text-[#718096]">
-        Interactive call-stack flame graph profiling will be available in a
-        future development stage. Once the Python profiling agent captures stack
-        samples, you will be able to inspect hot functions and asyncio blocking
-        frames here.
+        Call-stack sampling and interactive flame graph rendering are planned for
+        a future phase. Process-level CPU, memory, and event-loop delay
+        profiling are active on the Python Profiler page.
       </p>
     </div>
   );

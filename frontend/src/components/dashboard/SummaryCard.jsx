@@ -1,5 +1,4 @@
 import React from "react";
-import DemoBadge from "../common/DemoBadge";
 
 const ACCENT_CLASSES = {
   blue: "bg-[#087E8B]/10 text-[#087E8B]",
@@ -26,7 +25,6 @@ export default function SummaryCard({
         >
           {Icon && <Icon className="h-4 w-4" />}
         </div>
-        <DemoBadge label="Demo" />
       </div>
 
       <div className="mt-4">

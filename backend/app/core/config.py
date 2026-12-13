@@ -21,6 +21,11 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = ""
     SECRET_KEY: str = "dev-only-placeholder-change-in-production"
+    AGENT_API_KEY: str = "tachyon-dev-agent-key"
+    MONITOR_TICK_SECONDS: int = 10
+    AGENT_OFFLINE_THRESHOLD_SECONDS: int = 30
+    ENABLE_BACKGROUND_MONITOR: bool = True
+
     CORS_ORIGINS: List[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",

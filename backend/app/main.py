@@ -1,5 +1,6 @@
 """TachyonPulse FastAPI application entrypoint."""
 
+import asyncio
 from contextlib import asynccontextmanager
 import logging
 from typing import AsyncIterator
@@ -13,6 +14,7 @@ from app.api.routes import api_router
 from app.core.config import get_settings
 from app.db.init_db import init_db
 from app.schemas.health import RootResponse
+from app.services.monitor_service import monitoring_loop
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,9 +25,25 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Initialize optional resources on startup without failing if DB is offline."""
+    """Initialize database tables and run the background monitor loop."""
     init_db()
-    yield
+    settings = get_settings()
+    stop_event = asyncio.Event()
+    monitor_task = None
+
+    if settings.ENABLE_BACKGROUND_MONITOR:
+        monitor_task = asyncio.create_task(monitoring_loop(stop_event))
+
+    try:
+        yield
+    finally:
+        stop_event.set()
+        if monitor_task is not None:
+            monitor_task.cancel()
+            try:
+                await monitor_task
+            except asyncio.CancelledError:
+                pass
 
 
 def create_application() -> FastAPI:

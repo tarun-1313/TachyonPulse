@@ -1,4 +1,4 @@
-"""Tests for TachyonPulse Workload Simulator."""
+"""Tests for TachyonPulse Target Workload Simulator."""
 
 from fastapi.testclient import TestClient
 
@@ -8,23 +8,26 @@ client = TestClient(app)
 
 
 def test_simulator_health() -> None:
-    """GET /health should return healthy status."""
+    """GET /health should return healthy status, version, and timestamp."""
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "healthy",
-        "application": "TachyonPulse Workload Simulator",
-    }
+    data = response.json()
+    assert data["status"] == "healthy"
+    assert data["application"] == "TachyonPulse Workload Simulator"
+    assert data["version"] == "1.0.0"
+    assert "timestamp" in data
 
 
 def test_normal_workload() -> None:
-    """GET /workload/normal should complete a lightweight calculation."""
+    """GET /workload/normal should complete a lightweight async calculation."""
     response = client.get("/workload/normal")
     assert response.status_code == 200
     data = response.json()
     assert data["workload"] == "normal"
+    assert data["status"] == "success"
     assert isinstance(data["result"], int)
     assert data["duration_seconds"] >= 0
+    assert "timestamp" in data
 
 
 def test_cpu_workload_safe_duration() -> None:
@@ -44,16 +47,12 @@ def test_cpu_workload_rejects_excessive_duration() -> None:
     assert response.status_code == 422
 
 
-def test_memory_allocation_and_release() -> None:
-    """GET /workload/memory and POST /workload/memory/release should manage memory safely."""
-    # Immediate release mode
-    res_immediate = client.get("/workload/memory", params={"size_mb": 4, "persist": False})
-    assert res_immediate.status_code == 200
-    data_immediate = res_immediate.json()
-    assert data_immediate["allocated_mb"] == 4
-    assert data_immediate["released"] is True
+def test_memory_allocation_and_clear() -> None:
+    """GET /workload/memory and POST /workload/memory/clear should manage memory safely."""
+    # Ensure clean baseline
+    client.post("/workload/memory/clear")
 
-    # Retained + explicit release mode
+    # Retained allocation mode (default)
     res_retain = client.get("/workload/memory", params={"size_mb": 8, "persist": True})
     assert res_retain.status_code == 200
     data_retain = res_retain.json()
@@ -61,11 +60,13 @@ def test_memory_allocation_and_release() -> None:
     assert data_retain["released"] is False
     assert data_retain["retained_mb"] >= 8
 
-    res_release = client.post("/workload/memory/release")
-    assert res_release.status_code == 200
-    data_release = res_release.json()
-    assert data_release["released_mb"] >= 8
-    assert data_release["retained_mb"] == 0
+    # Clear retained memory
+    res_clear = client.post("/workload/memory/clear")
+    assert res_clear.status_code == 200
+    data_clear = res_clear.json()
+    assert data_clear["status"] == "cleared"
+    assert data_clear["released_mb"] >= 8
+    assert data_clear["retained_mb"] == 0
 
 
 def test_async_workload() -> None:
@@ -74,8 +75,8 @@ def test_async_workload() -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["workload"] == "async"
+    assert data["status"] == "completed"
     assert data["tasks_executed"] == 5
-    # Concurrent execution should finish well under sequential sum (0.25s)
     assert data["total_duration_seconds"] < 0.22
 
 

@@ -1,22 +1,25 @@
-"""TachyonPulse Workload Simulator — independent FastAPI app (default port 8001)."""
+"""TachyonPulse Target Workload Simulator — independent FastAPI app (port 8001)."""
+
+from datetime import datetime, timezone
 
 from fastapi import FastAPI, HTTPException, Query, status
 
-from workloads.tasks import (
-    release_retained_memory,
+from workloads.async_tasks import (
     run_async_workload,
     run_blocking_workload,
-    run_cpu_workload,
-    run_memory_workload,
     run_normal_workload,
 )
+from workloads.cpu import run_cpu_workload
+from workloads.memory import clear_retained_memory, run_memory_workload
+
+SIMULATOR_VERSION = "1.0.0"
 
 app = FastAPI(
     title="TachyonPulse Workload Simulator",
-    version="1.0.0",
+    version=SIMULATOR_VERSION,
     description=(
-        "Independent testing tool that generates controlled CPU, memory, asyncio, "
-        "and blocking workloads for future TachyonPulse profiler verification."
+        "Local testing target that generates controlled CPU spikes, memory "
+        "retention, concurrent asyncio tasks, and event-loop blocking."
     ),
 )
 
@@ -26,12 +29,13 @@ def read_root() -> dict:
     """Return simulator status and available workload endpoints."""
     return {
         "message": "TachyonPulse Workload Simulator is running.",
+        "version": SIMULATOR_VERSION,
         "endpoints": [
             "/health",
             "/workload/normal",
             "/workload/cpu",
             "/workload/memory",
-            "/workload/memory/release",
+            "/workload/memory/clear",
             "/workload/async",
             "/workload/blocking",
         ],
@@ -40,20 +44,22 @@ def read_root() -> dict:
 
 @app.get("/health", tags=["Health"], summary="Simulator health check")
 def health_check() -> dict:
-    """Return simulator health status."""
+    """Return simulator health status, version, and current UTC timestamp."""
     return {
         "status": "healthy",
         "application": "TachyonPulse Workload Simulator",
+        "version": SIMULATOR_VERSION,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
 
-@app.get("/workload/normal", tags=["Workloads"], summary="Normal lightweight workload")
-def workload_normal() -> dict:
-    """Run a fast, lightweight computation."""
-    return run_normal_workload()
+@app.get("/workload/normal", tags=["Workloads"], summary="Normal async baseline workload")
+async def workload_normal() -> dict:
+    """Run a lightweight asynchronous baseline operation."""
+    return await run_normal_workload()
 
 
-@app.get("/workload/cpu", tags=["Workloads"], summary="Controlled CPU workload")
+@app.get("/workload/cpu", tags=["Workloads"], summary="Controlled CPU spike workload")
 def workload_cpu(
     duration: float = Query(
         default=0.5,
@@ -66,7 +72,7 @@ def workload_cpu(
     return run_cpu_workload(duration)
 
 
-@app.get("/workload/memory", tags=["Workloads"], summary="Controlled memory workload")
+@app.get("/workload/memory", tags=["Workloads"], summary="Controlled memory retention workload")
 def workload_memory(
     size_mb: int = Query(
         default=16,
@@ -75,11 +81,11 @@ def workload_memory(
         description="Memory to allocate in megabytes (1 to 128 MB).",
     ),
     persist: bool = Query(
-        default=False,
-        description="If true, retain allocation in a capped pool until /workload/memory/release is called.",
+        default=True,
+        description="If true, retain allocation until /workload/memory/clear is called.",
     ),
 ) -> dict:
-    """Allocate a bounded amount of memory and optionally release it immediately."""
+    """Allocate a bounded amount of memory and optionally retain it for testing."""
     try:
         return run_memory_workload(size_mb=size_mb, persist=persist)
     except ValueError as exc:
@@ -90,13 +96,18 @@ def workload_memory(
 
 
 @app.post(
+    "/workload/memory/clear",
+    tags=["Workloads"],
+    summary="Clear retained simulator memory",
+)
+@app.post(
     "/workload/memory/release",
     tags=["Workloads"],
-    summary="Release retained simulator memory",
+    include_in_schema=False,
 )
-def workload_memory_release() -> dict:
-    """Release any memory retained by /workload/memory?persist=true."""
-    return release_retained_memory()
+def workload_memory_clear() -> dict:
+    """Release any memory retained by /workload/memory."""
+    return clear_retained_memory()
 
 
 @app.get("/workload/async", tags=["Workloads"], summary="Concurrent asyncio workload")

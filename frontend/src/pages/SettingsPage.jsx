@@ -1,9 +1,18 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Settings } from "lucide-react";
-import DemoBadge from "../components/common/DemoBadge";
-import { websitesService } from "../services/api";
+import StatusBadge from "../components/common/StatusBadge";
+import { dashboardService, websitesService } from "../services/api";
 
 export default function SettingsPage() {
+  const [dbConnected, setDbConnected] = useState(null);
+
+  useEffect(() => {
+    dashboardService
+      .getSummary()
+      .then((data) => setDbConnected(data.database_connected))
+      .catch(() => setDbConnected(false));
+  }, []);
+
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-6 shadow-card">
@@ -17,11 +26,26 @@ export default function SettingsPage() {
                 Platform Settings
               </h2>
               <p className="text-xs text-[#718096]">
-                Week 1 environment and connection overview
+                Environment and runtime connection diagnostics
               </p>
             </div>
           </div>
-          <DemoBadge label="Placeholder" />
+          <StatusBadge
+            label={
+              dbConnected === null
+                ? "Checking..."
+                : dbConnected
+                  ? "Database Connected"
+                  : "Database Offline"
+            }
+            variant={
+              dbConnected === null
+                ? "neutral"
+                : dbConnected
+                  ? "success"
+                  : "error"
+            }
+          />
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -32,9 +56,9 @@ export default function SettingsPage() {
             </p>
           </div>
           <div className="rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] p-4">
-            <p className="text-xs text-[#718096]">Design System &amp; Stage</p>
+            <p className="text-xs text-[#718096]">Design System</p>
             <p className="mt-1 text-sm font-medium text-[#172B3A]">
-              Arctic Command &middot; Week 1 Foundation
+              Arctic Command &middot; Live Monitoring Enabled
             </p>
           </div>
         </div>
