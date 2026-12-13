@@ -102,26 +102,49 @@ export const DEMO_RECENT_ACTIVITY = [
   },
 ];
 
+
 export const INITIAL_DEMO_WEBSITES = [
   {
     id: "web-1",
+    name: "Google",
+    url: "https://www.google.com",
+    status: "Not Monitored Yet",
+    addedAt: "Demo entry",
+  },
+  {
+    id: "web-2",
+    name: "YouTube",
+    url: "https://www.youtube.com",
+    status: "Not Monitored Yet",
+    addedAt: "Demo entry",
+  },
+  {
+    id: "web-3",
+    name: "Instagram",
+    url: "https://www.instagram.com",
+    status: "Not Monitored Yet",
+    addedAt: "Demo entry",
+  },
+  {
+    id: "web-4",
     name: "TachyonPulse Docs",
     url: "https://docs.tachyonpulse.dev",
     status: "Not Monitored Yet",
     addedAt: "Demo entry",
   },
   {
-    id: "web-2",
+    id: "web-5",
     name: "Example Public API",
     url: "https://api.example.com/health",
     status: "Not Monitored Yet",
     addedAt: "Demo entry",
   },
   {
-    id: "web-3",
+    id: "web-6",
     name: "Local Simulator Health",
     url: "http://localhost:8001/health",
     status: "Not Monitored Yet",
     addedAt: "Demo entry",
   },
 ];
+
