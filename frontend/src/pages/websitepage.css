@@ -18,3 +18,72 @@
   display: grid;
   gap: 16px;
 }
+.websites-container {
+  padding: 30px;
+}
+
+.websites-container h1 {
+  font-size: 28px;
+  color: #222;
+}
+
+.add-button {
+  background: #2563eb;
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 20px 0;
+}
+
+.website-card {
+  background: white;
+  padding: 20px;
+  margin: 15px 0;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #ddd;
+}
+
+.website-card span {
+  color: green;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal {
+  background: white;
+  padding: 30px;
+  width: 350px;
+  border-radius: 12px;
+}
+
+.modal label {
+  display: block;
+  margin-top: 15px;
+}
+
+.modal input {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  box-sizing: border-box;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.modal-buttons button {
+  padding: 10px 20px;
+  cursor: pointer;
+}
