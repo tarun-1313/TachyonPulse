@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import { useBackendHealth } from "./hooks/useBackendHealth";
@@ -12,23 +12,39 @@ import WebsitesPage from "./pages/WebsitesPage";
 
 export default function App() {
   const backendHealth = useBackendHealth();
+  const [searchQuery, setSearchQuery] = useState("");
 
   return (
     <BrowserRouter>
       <Routes>
         <Route
           path="/"
-          element={<DashboardLayout backendHealth={backendHealth} />}
+          element={
+            <DashboardLayout
+              backendHealth={backendHealth}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+            />
+          }
         >
           <Route
             index
             element={<OverviewPage backendHealth={backendHealth} />}
           />
-          <Route path="websites" element={<WebsitesPage />} />
+          <Route
+            path="websites"
+            element={<WebsitesPage searchQuery={searchQuery} />}
+          />
           <Route path="profiler" element={<PythonProfilerPage />} />
           <Route path="flame-graphs" element={<FlameGraphsPage />} />
-          <Route path="alerts" element={<AlertsPage />} />
-          <Route path="reports" element={<ReportsPage />} />
+          <Route
+            path="alerts"
+            element={<AlertsPage searchQuery={searchQuery} />}
+          />
+          <Route
+            path="reports"
+            element={<ReportsPage searchQuery={searchQuery} />}
+          />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

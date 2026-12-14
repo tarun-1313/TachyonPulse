@@ -3,7 +3,7 @@ import { FileBarChart2, RefreshCw } from "lucide-react";
 import StatusBadge from "../components/common/StatusBadge";
 import { dashboardService } from "../services/api";
 
-export default function ReportsPage() {
+export default function ReportsPage({ searchQuery = "" }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -27,6 +27,15 @@ export default function ReportsPage() {
   useEffect(() => {
     loadReports();
   }, [loadReports]);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredRows = normalizedQuery
+    ? rows.filter(
+        (r) =>
+          r.name.toLowerCase().includes(normalizedQuery) ||
+          r.url.toLowerCase().includes(normalizedQuery)
+      )
+    : rows;
 
   return (
     <div className="space-y-6">
@@ -85,17 +94,19 @@ export default function ReportsPage() {
                     Loading report data...
                   </td>
                 </tr>
-              ) : rows.length === 0 ? (
+              ) : filteredRows.length === 0 ? (
                 <tr>
                   <td
                     colSpan={6}
                     className="px-5 py-10 text-center text-sm text-[#718096]"
                   >
-                    No monitoring data available yet.
+                    {normalizedQuery
+                      ? `No reports match "${searchQuery}".`
+                      : "No data available yet."}
                   </td>
                 </tr>
               ) : (
-                rows.map((row) => (
+                filteredRows.map((row) => (
                   <tr key={row.website_id} className="hover:bg-[#F4F7F8]/70">
                     <td className="px-5 py-4">
                       <p className="font-medium text-[#172B3A]">{row.name}</p>

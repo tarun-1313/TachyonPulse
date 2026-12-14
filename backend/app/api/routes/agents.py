@@ -30,6 +30,7 @@ from app.services.monitor_service import (
 router = APIRouter(prefix="/agents", tags=["Agents"])
 
 CPU_ALERT_THRESHOLD = 85.0
+MEMORY_ALERT_THRESHOLD_MB = 512.0
 EVENT_LOOP_LAG_THRESHOLD_MS = 100.0
 
 
@@ -143,6 +144,28 @@ def ingest_agent_metrics(
                     severity="warning",
                     title=f"High CPU on {agent.name}",
                     message=f"Reported CPU usage {payload.cpu_percent:.1f}% (>= {CPU_ALERT_THRESHOLD}%).",
+                )
+            )
+
+    if (
+        payload.memory_mb >= MEMORY_ALERT_THRESHOLD_MB
+    ):
+        existing_mem = (
+            db.query(Alert)
+            .filter(
+                Alert.agent_id == agent.id,
+                Alert.title == f"High memory usage on {agent.name}",
+                Alert.is_resolved.is_(False),
+            )
+            .first()
+        )
+        if existing_mem is None:
+            db.add(
+                Alert(
+                    agent_id=agent.id,
+                    severity="warning",
+                    title=f"High memory usage on {agent.name}",
+                    message=f"Reported RSS memory {payload.memory_mb:.1f} MB (>= {MEMORY_ALERT_THRESHOLD_MB} MB).",
                 )
             )
 

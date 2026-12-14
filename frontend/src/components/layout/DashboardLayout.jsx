@@ -13,7 +13,11 @@ const PAGE_TITLES = {
   "/settings": "Settings",
 };
 
-export default function DashboardLayout({ backendHealth }) {
+export default function DashboardLayout({
+  backendHealth,
+  searchQuery = "",
+  onSearchChange = () => {},
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const pageTitle = PAGE_TITLES[location.pathname] || "TachyonPulse";
@@ -29,6 +33,8 @@ export default function DashboardLayout({ backendHealth }) {
         <Topbar
           pageTitle={pageTitle}
           backendHealth={backendHealth}
+          searchQuery={searchQuery}
+          onSearchChange={onSearchChange}
           onMenuClick={() => setSidebarOpen(true)}
         />
 

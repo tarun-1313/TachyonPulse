@@ -2,10 +2,11 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List
+from typing import List, Union
 
 from pydantic import field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from typing_extensions import Annotated
 
 # Resolve repository root .env if present
 ROOT_ENV_PATH = Path(__file__).resolve().parents[3] / ".env"
@@ -26,7 +27,7 @@ class Settings(BaseSettings):
     AGENT_OFFLINE_THRESHOLD_SECONDS: int = 30
     ENABLE_BACKGROUND_MONITOR: bool = True
 
-    CORS_ORIGINS: List[str] = [
+    CORS_ORIGINS: Annotated[List[str], NoDecode] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]

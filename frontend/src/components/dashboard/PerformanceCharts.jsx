@@ -22,7 +22,7 @@ const TOOLTIP_STYLE = {
   boxShadow: "0 4px 12px -2px rgba(23, 43, 58, 0.08)",
 };
 
-function EmptyChartState({ message = "No monitoring data available yet." }) {
+function EmptyChartState({ message = "No data available yet." }) {
   return (
     <div className="flex h-60 items-center justify-center rounded-[10px] border border-dashed border-[#E3E9ED] bg-[#F4F7F8] p-4 text-center">
       <p className="text-xs font-medium text-[#718096]">{message}</p>
@@ -161,7 +161,7 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
         subtitle="Measured CPU utilization from connected agent (%)"
       >
         {chartData.length === 0 ? (
-          <EmptyChartState message="No Python agent metrics available yet." />
+          <EmptyChartState message="No data available yet." />
         ) : (
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -206,7 +206,7 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
         subtitle="Measured RSS memory footprint from connected agent (MB)"
       >
         {chartData.length === 0 ? (
-          <EmptyChartState message="No Python agent metrics available yet." />
+          <EmptyChartState message="No data available yet." />
         ) : (
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">

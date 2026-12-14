@@ -3,7 +3,7 @@ import { Bell, CheckCircle2, RefreshCw } from "lucide-react";
 import StatusBadge from "../components/common/StatusBadge";
 import { alertsService } from "../services/api";
 
-export default function AlertsPage() {
+export default function AlertsPage({ searchQuery = "" }) {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,6 +36,15 @@ export default function AlertsPage() {
       setError(err?.response?.data?.detail || "Failed to resolve alert.");
     }
   };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredAlerts = normalizedQuery
+    ? alerts.filter(
+        (a) =>
+          a.title.toLowerCase().includes(normalizedQuery) ||
+          a.message.toLowerCase().includes(normalizedQuery)
+      )
+    : alerts;
 
   return (
     <div className="space-y-6">
@@ -74,13 +83,15 @@ export default function AlertsPage() {
           <div className="p-8 text-center text-sm text-[#718096]">
             Loading alerts...
           </div>
-        ) : alerts.length === 0 ? (
+        ) : filteredAlerts.length === 0 ? (
           <div className="p-8 text-center text-sm text-[#718096]">
-            No alerts recorded yet.
+            {normalizedQuery
+              ? `No alerts match "${searchQuery}".`
+              : "No data available yet."}
           </div>
         ) : (
           <div className="divide-y divide-[#E3E9ED]">
-            {alerts.map((alert) => (
+            {filteredAlerts.map((alert) => (
               <div
                 key={alert.id}
                 className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"

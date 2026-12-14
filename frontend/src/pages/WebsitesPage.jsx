@@ -44,7 +44,7 @@ function getStatusBadge(status) {
   }
 }
 
-export default function WebsitesPage() {
+export default function WebsitesPage({ searchQuery = "" }) {
   const [websites, setWebsites] = useState([]);
   const [connectedAgents, setConnectedAgents] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,16 @@ export default function WebsitesPage() {
   useEffect(() => {
     loadData();
     const timer = setInterval(loadData, 15000);
-    return () => clearInterval(timer);
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredWebsites = normalizedQuery
+    ? websites.filter(
+        (site) =>
+          site.name.toLowerCase().includes(normalizedQuery) ||
+          site.url.toLowerCase().includes(normalizedQuery)
+      )
+    : websites;
+
+  return () => clearInterval(timer);
   }, [loadData]);
 
   const handleAddWebsite = async (payload) => {
@@ -131,6 +140,15 @@ export default function WebsitesPage() {
       setHistoryLoading(false);
     }
   };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredWebsites = normalizedQuery
+    ? websites.filter(
+        (site) =>
+          site.name.toLowerCase().includes(normalizedQuery) ||
+          site.url.toLowerCase().includes(normalizedQuery)
+      )
+    : websites;
 
   return (
     <div className="space-y-6">
@@ -239,24 +257,34 @@ export default function WebsitesPage() {
                     Loading monitoring targets...
                   </td>
                 </tr>
-              ) : websites.length === 0 ? (
+              ) : filteredWebsites.length === 0 ? (
                 <tr>
                   <td
                     colSpan={7}
                     className="px-5 py-12 text-center text-sm text-[#718096]"
                   >
-                    No monitoring data available yet. Click &ldquo;Add
-                    Website&rdquo; to register your first target.
+                    {normalizedQuery
+                      ? `No targets match "${searchQuery}".`
+                      : 'No data available yet. Click "Add Website" to register your first target.'}
                   </td>
                 </tr>
               ) : (
-                websites.map((site) => {
+                filteredWebsites.map((site) => {
                   const typeKey = site.target_type || TARGET_TYPES.PUBLIC;
                   const TypeIcon = TARGET_ICON[typeKey] || Globe;
                   const isLocal = typeKey !== TARGET_TYPES.PUBLIC;
                   const badge = getStatusBadge(site.status);
 
-                  return (
+                  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredWebsites = normalizedQuery
+    ? websites.filter(
+        (site) =>
+          site.name.toLowerCase().includes(normalizedQuery) ||
+          site.url.toLowerCase().includes(normalizedQuery)
+      )
+    : websites;
+
+  return (
                     <tr
                       key={site.id}
                       className="transition-colors duration-150 hover:bg-[#F4F7F8]/70"

@@ -22,7 +22,7 @@ export default function RecentActivity({ activities = [] }) {
       {activities.length === 0 ? (
         <div className="rounded-[10px] border border-dashed border-[#E3E9ED] bg-[#F4F7F8] p-6 text-center">
           <p className="text-xs font-medium text-[#718096]">
-            No monitoring data available yet.
+            No data available yet.
           </p>
         </div>
       ) : (

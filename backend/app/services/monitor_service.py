@@ -19,6 +19,8 @@ from app.utils.ssrf import assert_public_hostname_safe
 
 logger = logging.getLogger(__name__)
 
+HIGH_RESPONSE_TIME_MS = 2000.0
+
 
 def utc_now() -> datetime:
     """Return current UTC datetime."""
@@ -96,6 +98,30 @@ def record_check_result(
     website.last_checked_at = now
 
     sync_website_alerts(db, website, is_online, error_message, now)
+
+    if is_online and response_time_ms is not None and response_time_ms >= HIGH_RESPONSE_TIME_MS:
+        existing_slow = (
+            db.query(Alert)
+            .filter(
+                Alert.website_id == website.id,
+                Alert.title == f"High response time on {website.name}",
+                Alert.is_resolved.is_(False),
+            )
+            .first()
+        )
+        if existing_slow is None:
+            db.add(
+                Alert(
+                    website_id=website.id,
+                    severity="warning",
+                    title=f"High response time on {website.name}",
+                    message=(
+                        f"Measured latency {response_time_ms:.1f} ms "
+                        f"(>= {HIGH_RESPONSE_TIME_MS} ms)."
+                    ),
+                )
+            )
+
     db.commit()
     db.refresh(result)
     db.refresh(website)
@@ -169,6 +195,24 @@ def refresh_agent_connection_states(db: Session) -> None:
         if last_seen is None or last_seen < cutoff:
             agent.status = "disconnected"
             changed = True
+            existing_disc = (
+                db.query(Alert)
+                .filter(
+                    Alert.agent_id == agent.id,
+                    Alert.title == f"Agent disconnected: {agent.name}",
+                    Alert.is_resolved.is_(False),
+                )
+                .first()
+            )
+            if existing_disc is None:
+                db.add(
+                    Alert(
+                        agent_id=agent.id,
+                        severity="warning",
+                        title=f"Agent disconnected: {agent.name}",
+                        message=f"No heartbeat received from {agent.name} within {settings.AGENT_OFFLINE_THRESHOLD_SECONDS}s.",
+                    )
+                )
 
     if changed:
         # Also mark local targets as agent_offline if no agent is connected

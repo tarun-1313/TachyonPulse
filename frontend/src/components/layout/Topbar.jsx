@@ -8,9 +8,16 @@ import {
   Search,
   Settings,
   User,
+  X,
 } from "lucide-react";
 
-export default function Topbar({ pageTitle, backendHealth, onMenuClick }) {
+export default function Topbar({
+  pageTitle,
+  backendHealth,
+  searchQuery = "",
+  onSearchChange = () => {},
+  onMenuClick,
+}) {
   const { status, healthData, refresh } = backendHealth;
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -49,11 +56,22 @@ export default function Topbar({ pageTitle, backendHealth, onMenuClick }) {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#718096]" />
           <input
             type="text"
-            readOnly
-            placeholder="Search services, endpoints..."
-            aria-label="Search placeholder"
-            className="w-60 rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] py-1.5 pl-9 pr-3 text-sm text-[#172B3A] placeholder-[#718096] transition-colors focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Filter targets, alerts, reports..."
+            aria-label="Filter targets, alerts, reports"
+            className="w-60 rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] py-1.5 pl-9 pr-8 text-sm text-[#172B3A] placeholder-[#718096] transition-colors focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#718096] hover:text-[#172B3A]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
         <button
@@ -90,14 +108,14 @@ export default function Topbar({ pageTitle, backendHealth, onMenuClick }) {
           </span>
         </button>
 
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] p-2 text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A]"
+        <Link
+          to="/alerts"
+          aria-label="View alerts"
+          title="View Alerts"
+          className="rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] p-2 text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A]"
         >
           <Bell className="h-4 w-4" />
-          <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#087E8B]" />
-        </button>
+        </Link>
 
         <div className="relative" ref={dropdownRef}>
           <button
