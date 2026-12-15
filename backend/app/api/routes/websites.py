@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.init_db import ensure_default_project
 from app.db.session import get_db
+from app.models.agent import Agent
 from app.models.monitoring_result import MonitoringResult
 from app.models.website import Website
 from app.schemas.website import (
@@ -14,7 +15,10 @@ from app.schemas.website import (
     WebsiteCreate,
     WebsiteResponse,
 )
-from app.services.monitor_service import check_public_website
+from app.services.monitor_service import (
+    check_public_website,
+    refresh_agent_connection_states,
+)
 from app.utils.ssrf import validate_target_url
 
 router = APIRouter(prefix="/websites", tags=["Websites"])
@@ -72,9 +76,21 @@ async def create_website(
         ) from exc
 
     project = ensure_default_project(db)
-    initial_status = (
-        "pending" if payload.target_type == "public" else "agent_offline"
-    )
+    if payload.target_type == "public":
+        initial_status = "pending"
+        initial_error = None
+    else:
+        refresh_agent_connection_states(db)
+        has_connected_agent = (
+            db.query(Agent).filter(Agent.status == "connected").count() > 0
+        )
+        initial_status = "pending" if has_connected_agent else "agent_offline"
+        initial_error = (
+            "Awaiting next local monitoring agent check."
+            if has_connected_agent
+            else "Local monitoring agent is offline."
+        )
+
     website = Website(
         project_id=project.id,
         name=payload.name.strip(),
@@ -82,11 +98,7 @@ async def create_website(
         target_type=payload.target_type,
         interval_seconds=payload.interval_seconds,
         status=initial_status,
-        last_error=(
-            None
-            if payload.target_type == "public"
-            else "Awaiting local monitoring agent check."
-        ),
+        last_error=initial_error,
     )
     db.add(website)
     db.commit()

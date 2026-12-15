@@ -12,6 +12,7 @@ import asyncio
 from datetime import datetime, timezone
 import logging
 import os
+from pathlib import Path
 import platform
 import socket
 import time
@@ -19,6 +20,15 @@ from typing import Dict, List, Optional
 
 import httpx
 import psutil
+
+try:
+    from dotenv import load_dotenv
+
+    _ROOT_ENV = Path(__file__).resolve().parents[1] / ".env"
+    if _ROOT_ENV.exists():
+        load_dotenv(_ROOT_ENV)
+except ImportError:
+    pass
 
 logging.basicConfig(
     level=logging.INFO,
@@ -154,6 +164,25 @@ async def run_agent_cycle(
             logger.info("Submitted %d local target check(s).", len(results))
 
 
+def resolve_target_process(target_pid: Optional[int]) -> psutil.Process:
+    """Resolve target process, unwrapping Windows venv launcher stubs if present."""
+    if target_pid is None:
+        return psutil.Process()
+    proc = psutil.Process(target_pid)
+    try:
+        children = proc.children()
+        if (
+            proc.name().lower() == "python.exe"
+            and len(children) == 1
+            and children[0].name().lower() == "python.exe"
+            and proc.memory_info().rss < 10 * 1024 * 1024
+        ):
+            return children[0]
+    except psutil.Error:
+        pass
+    return proc
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description="TachyonPulse Local Monitoring Agent")
     parser.add_argument(
@@ -190,7 +219,7 @@ async def main() -> None:
     )
     args = parser.parse_args()
 
-    proc = psutil.Process(args.target_pid) if args.target_pid else psutil.Process()
+    proc = resolve_target_process(args.target_pid)
     # Prime cpu_percent() so the first sample is meaningful
     proc.cpu_percent(interval=None)
 
@@ -198,7 +227,7 @@ async def main() -> None:
         try:
             await run_agent_cycle(args.backend, args.token, args.name, proc)
         except Exception as exc:
-            logger.error("Agent cycle failed: %s", exc)
+            logger.error("Agent cycle failed (%s): %s", type(exc).__name__, exc)
 
         if args.once:
             break

@@ -142,8 +142,8 @@ async def check_public_website(db: Session, website: Website) -> MonitoringResul
     error_message: Optional[str] = None
 
     try:
-        # Enforce SSRF check against resolved DNS IPs before connecting
-        assert_public_hostname_safe(website.url)
+        # Enforce SSRF check in a worker thread so DNS never blocks the event loop
+        await asyncio.to_thread(assert_public_hostname_safe, website.url)
 
         timeout = httpx.Timeout(10.0, connect=5.0)
         headers = {"User-Agent": "TachyonPulse-Monitor/1.0"}

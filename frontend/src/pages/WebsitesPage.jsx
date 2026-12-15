@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Check,
   Clock,
+  Copy,
   ExternalLink,
   Globe,
   History,
@@ -9,6 +11,7 @@ import {
   Play,
   Plus,
   RefreshCw,
+  Terminal,
   Trash2,
   Wifi,
   WifiOff,
@@ -44,9 +47,13 @@ function getStatusBadge(status) {
   }
 }
 
+const AGENT_RUN_COMMAND =
+  ".\\.venv\\Scripts\\python.exe agent\\local_agent.py";
+
 export default function WebsitesPage({ searchQuery = "" }) {
   const [websites, setWebsites] = useState([]);
-  const [connectedAgents, setConnectedAgents] = useState(0);
+  const [connectedAgentsList, setConnectedAgentsList] = useState([]);
+  const [copiedCmd, setCopiedCmd] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkingId, setCheckingId] = useState(null);
@@ -63,8 +70,8 @@ export default function WebsitesPage({ searchQuery = "" }) {
         agentsService.listAgents(),
       ]);
       setWebsites(sitesData);
-      setConnectedAgents(
-        agentsData.filter((a) => a.status === "connected").length
+      setConnectedAgentsList(
+        agentsData.filter((a) => a.status === "connected")
       );
       setError("");
     } catch (err) {
@@ -81,7 +88,20 @@ export default function WebsitesPage({ searchQuery = "" }) {
   useEffect(() => {
     loadData();
     const timer = setInterval(loadData, 15000);
-    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const connectedAgents = connectedAgentsList.length;
+  const primaryAgent = connectedAgentsList[0] || null;
+
+  const handleCopyAgentCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(AGENT_RUN_COMMAND);
+      setCopiedCmd(true);
+      setTimeout(() => setCopiedCmd(false), 2000);
+    } catch {
+      // Clipboard API may be unavailable in non-HTTPS/test contexts
+    }
+  };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredWebsites = normalizedQuery
     ? websites.filter(
         (site) =>
@@ -141,6 +161,19 @@ export default function WebsitesPage({ searchQuery = "" }) {
     }
   };
 
+  const connectedAgents = connectedAgentsList.length;
+  const primaryAgent = connectedAgentsList[0] || null;
+
+  const handleCopyAgentCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(AGENT_RUN_COMMAND);
+      setCopiedCmd(true);
+      setTimeout(() => setCopiedCmd(false), 2000);
+    } catch {
+      // Clipboard API may be unavailable in non-HTTPS/test contexts
+    }
+  };
+
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredWebsites = normalizedQuery
     ? websites.filter(
@@ -153,7 +186,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
   return (
     <div className="space-y-6">
       {/* Local Monitoring Agent Status Banner */}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-4 shadow-card sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-4 shadow-card lg:flex-row lg:items-center">
         <div className="flex items-start gap-3">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
@@ -182,13 +215,57 @@ export default function WebsitesPage({ searchQuery = "" }) {
                 variant={connectedAgents > 0 ? "success" : "warning"}
               />
             </div>
-            <p className="mt-1 text-xs text-[#718096]">
-              {connectedAgents > 0
-                ? "Local agent is online and reporting localhost / LAN target checks."
-                : "Local agent is offline. Localhost and Local Network targets show 'Local Agent Offline' (distinct from application failures)."}
-            </p>
+            {connectedAgents > 0 && primaryAgent ? (
+              <p className="mt-1 text-xs text-[#718096]">
+                Active agent{" "}
+                <span className="font-mono font-medium text-[#172B3A]">
+                  {primaryAgent.name}
+                </span>{" "}
+                ({primaryAgent.hostname || "localhost"}) &middot; Last
+                heartbeat:{" "}
+                {primaryAgent.last_seen_at
+                  ? new Date(primaryAgent.last_seen_at).toLocaleTimeString()
+                  : "just now"}
+                .
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-[#718096]">
+                Start the local agent on your machine to check Localhost and
+                Local Network targets.{" "}
+                <span className="font-medium text-[#172B3A]">
+                  Local Agent Offline
+                </span>{" "}
+                is distinct from target application failures.
+              </p>
+            )}
           </div>
         </div>
+
+        {connectedAgents === 0 && (
+          <div className="flex shrink-0 items-center gap-2 rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-2">
+            <Terminal className="h-3.5 w-3.5 shrink-0 text-[#087E8B]" />
+            <code className="whitespace-nowrap font-mono text-xs text-[#172B3A]">
+              {AGENT_RUN_COMMAND}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopyAgentCommand}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E3E9ED] bg-[#FFFFFF] px-2 py-1 text-[11px] font-medium text-[#172B3A] transition-colors hover:border-[#087E8B]/40"
+            >
+              {copiedCmd ? (
+                <>
+                  <Check className="h-3 w-3 text-[#159B72]" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3 text-[#718096]" />
+                  Copy
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Header & Actions */}
@@ -275,7 +352,20 @@ export default function WebsitesPage({ searchQuery = "" }) {
                   const isLocal = typeKey !== TARGET_TYPES.PUBLIC;
                   const badge = getStatusBadge(site.status);
 
-                  const normalizedQuery = searchQuery.trim().toLowerCase();
+                  const connectedAgents = connectedAgentsList.length;
+  const primaryAgent = connectedAgentsList[0] || null;
+
+  const handleCopyAgentCommand = async () => {
+    try {
+      await navigator.clipboard.writeText(AGENT_RUN_COMMAND);
+      setCopiedCmd(true);
+      setTimeout(() => setCopiedCmd(false), 2000);
+    } catch {
+      // Clipboard API may be unavailable in non-HTTPS/test contexts
+    }
+  };
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredWebsites = normalizedQuery
     ? websites.filter(
         (site) =>
