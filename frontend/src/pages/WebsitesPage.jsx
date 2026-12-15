@@ -7,7 +7,8 @@ import { INITIAL_DEMO_WEBSITES } from "../utils/demoData";
 export default function WebsitesPage() {
   const [websites, setWebsites] = useState(INITIAL_DEMO_WEBSITES);
   const [isModalOpen, setIsModalOpen] = useState(false);
-
+const [searchTerm, setSearchTerm] = useState("");
+const [statusFilter, setStatusFilter] = useState("All");
   const handleAddWebsite = (newWebsite) => {
   const newUrl = newWebsite.url
     .trim()
@@ -32,17 +33,45 @@ export default function WebsitesPage() {
     setWebsites((prev) => prev.filter((site) => site.id !== id));
   };
 
-  return (
+    const filteredWebsites = websites.filter((site) => {
+  const matchesSearch =
+    site.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    site.url.toLowerCase().includes(searchTerm.toLowerCase());
+
+  const matchesStatus =
+    statusFilter === "All" || site.status === statusFilter;
+
+  return matchesSearch && matchesStatus;
+});
+
+return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#263244] bg-[#151D2B] p-5 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-semibold text-white">
             Monitored Websites
-          </h2>
+            </h2>
           <p className="mt-1 text-xs text-slate-400">
             Register target URLs for availability and response-time tracking.
             Active HTTP checks will be enabled in Week 2.
           </p>
+            <input
+  type="text"
+  placeholder="Search websites..."
+  value={searchFilter}
+  onChange={(e) => setSearchTerm(e.target.value)}
+  className="w-full border rounded-lg px-4 py-2"
+/>
+<select
+  value={statusFilter}
+  onChange={(e) => setStatusFilter(e.target.value)}
+  className="w-full border rounded-lg px-4 py-2 mt-3"
+>
+  <option value="All">All Status</option>
+  <option value="Online">Online</option>
+  <option value="Offline">Offline</option>
+  <option value="Not Monitored">Not Monitored</option>
+</select>
         </div>
 
         <button
@@ -136,3 +165,8 @@ export default function WebsitesPage() {
     </div>
   );
 }
+const handleDeleteWebsite = (id) => {
+  setWebsites((prev) =>
+    prev.filter((site) => site.id !== id)
+  );
+};
