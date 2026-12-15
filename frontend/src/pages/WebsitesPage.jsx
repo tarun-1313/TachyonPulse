@@ -9,9 +9,25 @@ export default function WebsitesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleAddWebsite = (newWebsite) => {
-    setWebsites((prev) => [newWebsite, ...prev]);
-  };
+  const newUrl = newWebsite.url
+    .trim()
+    .replace(/\/+$/, "")
+    .toLowerCase();
 
+  const alreadyExists = websites.some(
+    (site) =>
+      site.url.trim().replace(/\/+$/, "").toLowerCase() === newUrl
+  );
+
+  if (alreadyExists) {
+    alert("Website already exists!");
+    return;
+  }
+
+  setWebsites((prev) => [newWebsite, ...prev]);
+
+  alert("Website added successfully!");
+};
   const handleRemoveWebsite = (id) => {
     setWebsites((prev) => prev.filter((site) => site.id !== id));
   };

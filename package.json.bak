@@ -1,0 +1,9 @@
+Documents/
+  my-app/
+    package.json
+    ...
+  another-project/
+    package.json
+    ...
+
+    
