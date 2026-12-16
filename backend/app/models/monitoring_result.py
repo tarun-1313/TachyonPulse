@@ -24,6 +24,11 @@ class MonitoringResult(Base):
         index=True,
     )
     is_online: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    status_detail: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default="offline",
+    )
     status_code: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     response_time_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

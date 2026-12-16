@@ -28,7 +28,10 @@ def _build_website_response(db: Session, website: Website) -> WebsiteResponse:
     """Attach computed availability percentage and check count to a Website."""
     results = (
         db.query(MonitoringResult)
-        .filter(MonitoringResult.website_id == website.id)
+        .filter(
+            MonitoringResult.website_id == website.id,
+            MonitoringResult.status_detail != "ssrf_blocked",
+        )
         .all()
     )
     total = len(results)

@@ -41,6 +41,7 @@ class MonitoringResultResponse(BaseModel):
     id: int
     website_id: int
     is_online: bool
+    status_detail: str = "offline"
     status_code: Optional[int] = None
     response_time_ms: Optional[float] = None
     error_message: Optional[str] = None

@@ -187,7 +187,7 @@ async def main() -> None:
     parser = argparse.ArgumentParser(description="TachyonPulse Local Monitoring Agent")
     parser.add_argument(
         "--backend",
-        default=os.getenv("TACHYONPULSE_BACKEND_URL", "http://localhost:8000"),
+        default=os.getenv("TACHYONPULSE_BACKEND_URL", "http://127.0.0.1:8000"),
         help="TachyonPulse backend base URL",
     )
     parser.add_argument(

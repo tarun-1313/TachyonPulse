@@ -37,7 +37,11 @@ def get_dashboard_summary(db: Session = Depends(get_db)) -> DashboardSummary:
     websites = db.query(Website).all()
     total_websites = len(websites)
     websites_online = sum(1 for w in websites if w.status == "online")
-    websites_offline = sum(1 for w in websites if w.status == "offline")
+    websites_offline = sum(
+        1
+        for w in websites
+        if w.status in {"offline", "dns_failed", "timeout", "error"}
+    )
 
     measured_times = [
         r.response_time_ms
@@ -94,11 +98,14 @@ def get_dashboard_charts(db: Session = Depends(get_db)) -> DashboardCharts:
                 )
             )
 
-    # 7-day availability aggregation from actual MonitoringResult rows
+    # 7-day availability aggregation from actual MonitoringResult rows (excluding SSRF-blocked)
     cutoff = utc_now() - timedelta(days=7)
     week_checks = (
         db.query(MonitoringResult)
-        .filter(MonitoringResult.checked_at >= cutoff)
+        .filter(
+            MonitoringResult.checked_at >= cutoff,
+            MonitoringResult.status_detail != "ssrf_blocked",
+        )
         .order_by(MonitoringResult.checked_at.asc())
         .all()
     )
@@ -170,7 +177,10 @@ def get_monitoring_reports(db: Session = Depends(get_db)) -> List[WebsiteReportR
     for site in websites:
         results = (
             db.query(MonitoringResult)
-            .filter(MonitoringResult.website_id == site.id)
+            .filter(
+                MonitoringResult.website_id == site.id,
+                MonitoringResult.status_detail != "ssrf_blocked",
+            )
             .all()
         )
         total = len(results)

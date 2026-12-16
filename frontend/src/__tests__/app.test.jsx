@@ -179,7 +179,7 @@ describe("WebsitesPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Python Org")).toBeInTheDocument();
     });
-    expect(screen.getByText("Online")).toBeInTheDocument();
+    expect(screen.getByText("Website Online")).toBeInTheDocument();
 
     // Search filter hides non-matching site
     rerender(<WebsitesPage searchQuery="nonexistent" />);

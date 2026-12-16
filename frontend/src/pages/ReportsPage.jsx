@@ -136,7 +136,9 @@ export default function ReportsPage({ searchQuery = "" }) {
                         variant={
                           row.status === "online"
                             ? "success"
-                            : row.status === "offline"
+                            : row.status === "offline" ||
+                                row.status === "dns_failed" ||
+                                row.status === "error"
                               ? "error"
                               : "warning"
                         }

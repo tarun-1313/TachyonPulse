@@ -37,9 +37,17 @@ function formatInterval(seconds) {
 function getStatusBadge(status) {
   switch (status) {
     case "online":
-      return { label: "Online", variant: "success" };
+      return { label: "Website Online", variant: "success" };
     case "offline":
-      return { label: "Offline", variant: "error" };
+      return { label: "Website Offline", variant: "error" };
+    case "dns_failed":
+      return { label: "DNS Resolution Failed", variant: "error" };
+    case "timeout":
+      return { label: "Connection Timeout", variant: "warning" };
+    case "ssrf_blocked":
+      return { label: "SSRF Blocked", variant: "warning" };
+    case "error":
+      return { label: "Monitoring Error", variant: "error" };
     case "agent_offline":
       return { label: "Local Agent Offline", variant: "warning" };
     default:

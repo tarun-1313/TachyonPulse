@@ -2,6 +2,7 @@
 
 import logging
 
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -27,6 +28,18 @@ def init_db() -> bool:
 
     try:
         Base.metadata.create_all(bind=db_session.engine)
+        # Ensure new columns exist on pre-existing tables without dropping data
+        inspector = inspect(db_session.engine)
+        if "monitoring_results" in inspector.get_table_names():
+            cols = {c["name"] for c in inspector.get_columns("monitoring_results")}
+            if "status_detail" not in cols:
+                with db_session.engine.begin() as conn:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE monitoring_results "
+                            "ADD COLUMN status_detail VARCHAR(32) NOT NULL DEFAULT 'offline'"
+                        )
+                    )
         logger.info("Database tables verified/created successfully.")
         return True
     except SQLAlchemyError as exc:

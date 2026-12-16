@@ -107,7 +107,12 @@ def test_real_monitoring_success_and_history(
     """Registering a website runs a real HTTP check, stores history, and updates summary."""
     # Bypass SSRF checks only for the controlled local test server
     monkeypatch.setattr(websites_route, "validate_target_url", lambda url, _t: url)
-    monkeypatch.setattr(monitor_service, "assert_public_hostname_safe", lambda _url: None)
+    monkeypatch.setattr(monitor_service, "validate_target_url", lambda url, _t: url)
+    monkeypatch.setattr(
+        monitor_service,
+        "resolve_and_validate_public_ips",
+        lambda _url: ["127.0.0.1"],
+    )
 
     create_res = isolated_client.post(
         "/api/v1/websites",
@@ -149,7 +154,12 @@ def test_unreachable_website_marks_offline_and_creates_alert(
 ) -> None:
     """Unreachable URL must be marked offline with error details and open an alert."""
     monkeypatch.setattr(websites_route, "validate_target_url", lambda url, _t: url)
-    monkeypatch.setattr(monitor_service, "assert_public_hostname_safe", lambda _url: None)
+    monkeypatch.setattr(monitor_service, "validate_target_url", lambda url, _t: url)
+    monkeypatch.setattr(
+        monitor_service,
+        "resolve_and_validate_public_ips",
+        lambda _url: ["127.0.0.1"],
+    )
     unused_port = _find_free_port()
 
     res = isolated_client.post(
@@ -181,7 +191,12 @@ def test_http_503_and_timeout_handling(
 ) -> None:
     """HTTP 503 should mark site offline; timeout should be handled cleanly."""
     monkeypatch.setattr(websites_route, "validate_target_url", lambda url, _t: url)
-    monkeypatch.setattr(monitor_service, "assert_public_hostname_safe", lambda _url: None)
+    monkeypatch.setattr(monitor_service, "validate_target_url", lambda url, _t: url)
+    monkeypatch.setattr(
+        monitor_service,
+        "resolve_and_validate_public_ips",
+        lambda _url: ["127.0.0.1"],
+    )
 
     fail_res = isolated_client.post(
         "/api/v1/websites",
