@@ -23,6 +23,7 @@ const [statusFilter, setStatusFilter] = useState("All");
   if (alreadyExists) {
     alert("Website already exists!");
     return;
+
   }
 
   setWebsites((prev) => [newWebsite, ...prev]);
@@ -45,6 +46,7 @@ const [statusFilter, setStatusFilter] = useState("All");
 });
 
 return (
+  
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#263244] bg-[#151D2B] p-5 sm:flex-row sm:items-center">
         <div>
@@ -58,7 +60,7 @@ return (
             <input
   type="text"
   placeholder="Search websites..."
-  value={searchFilter}
+  value={searchTerm}
   onChange={(e) => setSearchTerm(e.target.value)}
   className="w-full border rounded-lg px-4 py-2"
 />
@@ -96,7 +98,7 @@ return (
               </tr>
             </thead>
             <tbody className="divide-y divide-[#263244]">
-              {websites.length === 0 ? (
+              {filteredWebsites.length === 0 ? ( 
                 <tr>
                   <td
                     colSpan={4}
@@ -107,7 +109,7 @@ return (
                   </td>
                 </tr>
               ) : (
-                websites.map((site) => (
+                filteredWebsites.map((site) => (
                   <tr
                     key={site.id}
                     className="transition-colors hover:bg-[#111827]/50"
@@ -165,8 +167,3 @@ return (
     </div>
   );
 }
-const handleDeleteWebsite = (id) => {
-  setWebsites((prev) =>
-    prev.filter((site) => site.id !== id)
-  );
-};
