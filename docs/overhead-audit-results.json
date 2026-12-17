@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-12-17T13:21:56.496887+00:00",
+  "hardware": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count_logical": 12,
+    "ram_total_gb": 15.65
+  },
+  "software": {
+    "python_version": "3.14.5"
+  },
+  "config": {
+    "trials": 3,
+    "requests_per_trial": 2000,
+    "concurrency": 4,
+    "warmup_requests": 200,
+    "target_url": "http://127.0.0.1:8012/health",
+    "profiler_mode": "lightweight (sitecustomize.py, flush_interval=2.0s)"
+  },
+  "baseline_avg_rps": 897.36,
+  "instrumented_avg_rps": 931.28,
+  "throughput_degradation_pct": -3.78,
+  "trials": [
+    {
+      "condition": "baseline",
+      "trial": 1,
+      "total_requests": 2000,
+      "successful_requests": 2000,
+      "failed_requests": 0,
+      "duration_seconds": 2.1951,
+      "rps": 911.13,
+      "avg_ms": 4.37,
+      "median_ms": 3.99,
+      "p95_ms": 6.48,
+      "p99_ms": 15.65,
+      "cpu_percent": 105.3,
+      "memory_mb": 55.42
+    },
+    {
+      "condition": "baseline",
+      "trial": 2,
+      "total_requests": 2000,
+      "successful_requests": 2000,
+      "failed_requests": 0,
+      "duration_seconds": 2.1807,
+      "rps": 917.15,
+      "avg_ms": 4.34,
+      "median_ms": 3.87,
+      "p95_ms": 7.25,
+      "p99_ms": 9.95,
+      "cpu_percent": 98.8,
+      "memory_mb": 55.43
+    },
+    {
+      "condition": "baseline",
+      "trial": 3,
+      "total_requests": 2000,
+      "successful_requests": 2000,
+      "failed_requests": 0,
+      "duration_seconds": 2.3154,
+      "rps": 863.79,
+      "avg_ms": 4.61,
+      "median_ms": 4.18,
+      "p95_ms": 7.3,
+      "p99_ms": 13.45,
+      "cpu_percent": 106.5,
+      "memory_mb": 55.71
+    },
+    {
+      "condition": "instrumented_lightweight",
+      "trial": 1,
+      "total_requests": 2000,
+      "successful_requests": 2000,
+      "failed_requests": 0,
+      "duration_seconds": 1.8851,
+      "rps": 1060.97,
+      "avg_ms": 3.76,
+      "median_ms": 3.25,
+      "p95_ms": 6.54,
+      "p99_ms": 10.23,
+      "cpu_percent": 112.6,
+      "memory_mb": 57.15
+    },
+    {
+      "condition": "instrumented_lightweight",
+      "trial": 2,
+      "total_requests": 2000,
+      "successful_requests": 2000,
+      "failed_requests": 0,
+      "duration_seconds": 2.2684,
+      "rps": 881.69,
+      "avg_ms": 4.52,
+      "median_ms": 4.13,
+      "p95_ms": 6.98,
+      "p99_ms": 14.66,
+      "cpu_percent": 110.8,
+      "memory_mb": 57.86
+    },
+    {
+      "condition": "instrumented_lightweight",
+      "trial": 3,
+      "total_requests": 2000,
+      "successful_requests": 2000,
+      "failed_requests": 0,
+      "duration_seconds": 2.3496,
+      "rps": 851.19,
+      "avg_ms": 4.68,
+      "median_ms": 4.28,
+      "p95_ms": 7.22,
+      "p99_ms": 18.05,
+      "cpu_percent": 107.0,
+      "memory_mb": 57.87
+    }
+  ]
+}

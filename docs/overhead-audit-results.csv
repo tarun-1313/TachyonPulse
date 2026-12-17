@@ -1,0 +1,7 @@
+condition,trial,total_requests,successful_requests,failed_requests,duration_seconds,rps,avg_ms,median_ms,p95_ms,p99_ms,cpu_percent,memory_mb
+baseline,1,2000,2000,0,2.1951,911.13,4.37,3.99,6.48,15.65,105.3,55.42
+baseline,2,2000,2000,0,2.1807,917.15,4.34,3.87,7.25,9.95,98.8,55.43
+baseline,3,2000,2000,0,2.3154,863.79,4.61,4.18,7.3,13.45,106.5,55.71
+instrumented_lightweight,1,2000,2000,0,1.8851,1060.97,3.76,3.25,6.54,10.23,112.6,57.15
+instrumented_lightweight,2,2000,2000,0,2.2684,881.69,4.52,4.13,6.98,14.66,110.8,57.86
+instrumented_lightweight,3,2000,2000,0,2.3496,851.19,4.68,4.28,7.22,18.05,107.0,57.87

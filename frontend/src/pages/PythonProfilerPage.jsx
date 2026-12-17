@@ -1,20 +1,33 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Cpu, RefreshCw, Server, Terminal, Wifi, WifiOff } from "lucide-react";
+import {
+  AlertTriangle,
+  Cpu,
+  RefreshCw,
+  Server,
+  Terminal,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
 import StatusBadge from "../components/common/StatusBadge";
 import { ProfilerPerformanceCharts } from "../components/dashboard/PerformanceCharts";
-import { agentsService } from "../services/api";
+import { agentsService, profilingService } from "../services/api";
 
 export default function PythonProfilerPage() {
   const [agents, setAgents] = useState([]);
   const [selectedAgentId, setSelectedAgentId] = useState(null);
   const [metrics, setMetrics] = useState([]);
+  const [findings, setFindings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadAgents = useCallback(async () => {
     try {
-      const data = await agentsService.listAgents();
+      const [data, findingsList] = await Promise.all([
+        agentsService.listAgents(),
+        profilingService.listFindings(),
+      ]);
       setAgents(data);
+      setFindings(findingsList);
       setError("");
       if (data.length > 0) {
         const targetId = selectedAgentId ?? data[0].id;
@@ -201,6 +214,52 @@ export default function PythonProfilerPage() {
 
       {/* Real CPU & Memory Charts */}
       <ProfilerPerformanceCharts agentMetrics={metrics} />
+
+      {/* Blocking Call Findings */}
+      <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-[#B7791F]" />
+            <h3 className="text-sm font-semibold text-[#172B3A]">
+              Event-Loop Blocking Findings ({findings.length})
+            </h3>
+          </div>
+        </div>
+
+        {findings.length === 0 ? (
+          <div className="rounded-[10px] border border-dashed border-[#E3E9ED] bg-[#F4F7F8] p-6 text-center text-xs text-[#718096]">
+            No data available yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {findings.map((f) => (
+              <div
+                key={f.id}
+                className="rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <StatusBadge
+                      label={f.severity.toUpperCase()}
+                      variant={f.severity === "critical" ? "error" : "warning"}
+                    />
+                    <span className="text-xs font-semibold text-[#172B3A]">
+                      Blocking operation inside async route: {f.function_name} (
+                      {f.blocking_call})
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs text-[#718096]">
+                    ~{f.observed_delay_ms} ms &middot; PID {f.process_id}
+                  </span>
+                </div>
+                <p className="mt-1 font-mono text-[11px] text-[#718096]">
+                  {f.filename}:{f.line_number}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Local Agent Execution Command */}
       <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card">

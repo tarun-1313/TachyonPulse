@@ -77,3 +77,42 @@ export const alertsService = {
     return response.data;
   },
 };
+
+export const profilingService = {
+  async listSessions() {
+    const response = await apiClient.get("/api/v1/profiling/sessions");
+    return response.data;
+  },
+  async startSession(payload) {
+    const response = await apiClient.post(
+      "/api/v1/profiling/sessions/start",
+      payload
+    );
+    return response.data;
+  },
+  async stopSession(sessionId) {
+    const response = await apiClient.post(
+      `/api/v1/profiling/sessions/${sessionId}/stop`
+    );
+    return response.data;
+  },
+  async getFoldedProfile(sessionId) {
+    const response = await apiClient.get(
+      `/api/v1/profiling/sessions/${sessionId}/folded`
+    );
+    return response.data;
+  },
+  getDownloadUrl(sessionId) {
+    return `${API_BASE_URL}/api/v1/profiling/sessions/${sessionId}/download`;
+  },
+  async importFoldedProfile(foldedText) {
+    const response = await apiClient.post("/api/v1/profiling/import", {
+      folded_text: foldedText,
+    });
+    return response.data;
+  },
+  async listFindings() {
+    const response = await apiClient.get("/api/v1/profiling/findings");
+    return response.data;
+  },
+};

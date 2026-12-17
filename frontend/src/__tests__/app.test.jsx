@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "../App";
+import FlameGraphsPage from "../pages/FlameGraphsPage";
 import WebsitesPage from "../pages/WebsitesPage";
 import OverviewPage from "../pages/OverviewPage";
 import { validateWebsiteInput, TARGET_TYPES } from "../utils/urlValidator";
@@ -32,6 +33,15 @@ vi.mock("../services/api", async () => {
     alertsService: {
       listAlerts: vi.fn(),
       resolveAlert: vi.fn(),
+    },
+    profilingService: {
+      listSessions: vi.fn(),
+      startSession: vi.fn(),
+      stopSession: vi.fn(),
+      getFoldedProfile: vi.fn(),
+      getDownloadUrl: vi.fn((id) => `http://localhost:8000/api/v1/profiling/sessions/${id}/download`),
+      importFoldedProfile: vi.fn(),
+      listFindings: vi.fn(),
     },
   };
 });
@@ -244,6 +254,63 @@ describe("App Navigation", () => {
     fireEvent.click(screen.getByText("Alerts"));
     await waitFor(() => {
       expect(screen.getByText("No data available yet.")).toBeInTheDocument();
+    });
+  });
+});
+
+describe("FlameGraphsPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders empty state when no profiling sessions exist and supports static folded import", async () => {
+    apiModule.profilingService.listSessions.mockResolvedValue([]);
+    apiModule.agentsService.listAgents.mockResolvedValue([]);
+    apiModule.profilingService.importFoldedProfile.mockResolvedValue({
+      session_id: null,
+      is_imported: true,
+      total_samples: 10,
+      folded_text: "[async] Task-1;handler;db_query 10",
+      flame_tree: {
+        name: "root",
+        value: 10,
+        children: [
+          {
+            name: "[async] Task-1",
+            value: 10,
+            stackType: "async",
+            children: [],
+          },
+        ],
+      },
+    });
+
+    render(<FlameGraphsPage />);
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No data available yet\. Start a profiling session/i)
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText("Import Folded"));
+    fireEvent.click(screen.getByText("Load DEMO Example"));
+    fireEvent.click(screen.getByText("Render Imported Profile"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Imported Static Profile")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("flamegraph-canvas")).toBeInTheDocument();
+  });
+
+  it("displays API error message when profiling sessions fail to load", async () => {
+    apiModule.profilingService.listSessions.mockRejectedValue(
+      new Error("Backend unreachable")
+    );
+    apiModule.agentsService.listAgents.mockResolvedValue([]);
+
+    render(<FlameGraphsPage />);
+    await waitFor(() => {
+      expect(screen.getByText("Backend unreachable")).toBeInTheDocument();
     });
   });
 });

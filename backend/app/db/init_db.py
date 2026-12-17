@@ -12,8 +12,12 @@ from app.models import (  # noqa: F401
     Agent,
     AgentMetric,
     Alert,
+    BlockingFinding,
+    FlamegraphProfile,
     MonitoringResult,
+    ProfilingSession,
     Project,
+    StackSample,
     Website,
 )
 
