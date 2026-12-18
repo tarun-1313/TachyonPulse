@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  AlertTriangle,
   Download,
   Flame,
   Play,
   RefreshCw,
   Square,
+  Terminal,
   Upload,
 } from "lucide-react";
 import DemoBadge from "../components/common/DemoBadge";
@@ -38,6 +40,17 @@ export default function FlameGraphsPage() {
       setAgents(agentsList);
       setError("");
 
+      // Auto-select first connected agent (prefer in-process profiler)
+      setSelectedAgentId((prev) => {
+        if (prev && agentsList.some((a) => String(a.id) === String(prev))) {
+          return prev;
+        }
+        const connected = agentsList.filter((a) => a.status === "connected");
+        const inproc = connected.find((a) => a.name.startsWith("inproc-"));
+        const chosen = inproc || connected[0];
+        return chosen ? String(chosen.id) : "";
+      });
+
       if (sessionsList.length > 0) {
         const targetId = selectedSessionId ?? sessionsList[0].id;
         setSelectedSessionId(targetId);
@@ -60,6 +73,18 @@ export default function FlameGraphsPage() {
   useEffect(() => {
     loadInitial();
   }, [loadInitial]);
+
+  const activeSession =
+    sessions.find((s) => s.id === selectedSessionId) || null;
+
+  // Auto-poll live samples while a session is running
+  useEffect(() => {
+    if (activeSession?.status !== "running") return;
+    const timer = setInterval(loadInitial, 2500);
+    return () => clearInterval(timer);
+  }, [activeSession?.status, loadInitial]);
+
+  const connectedAgents = agents.filter((a) => a.status === "connected");
 
   const handleSelectSession = async (idValue) => {
     const id = Number(idValue);
@@ -119,9 +144,6 @@ export default function FlameGraphsPage() {
     }
   };
 
-  const activeSession =
-    sessions.find((s) => s.id === selectedSessionId) || null;
-
   const durationSeconds =
     activeSession?.start_time && activeSession?.end_time
       ? Math.max(
@@ -158,7 +180,8 @@ export default function FlameGraphsPage() {
             <button
               type="button"
               onClick={handleStartProfiling}
-              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#087E8B] px-3 py-2 text-xs font-medium text-white hover:bg-[#066873]"
+              disabled={connectedAgents.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#087E8B] px-3 py-2 text-xs font-medium text-white hover:bg-[#066873] disabled:opacity-40"
             >
               <Play className="h-3.5 w-3.5" />
               Start Profiling
@@ -241,12 +264,15 @@ export default function FlameGraphsPage() {
               onChange={(e) => setSelectedAgentId(e.target.value)}
               className="mt-1 w-full rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1.5 text-xs text-[#172B3A]"
             >
-              <option value="">Any / Auto-attach</option>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} (PID {a.pid ?? "—"})
-                </option>
-              ))}
+              {connectedAgents.length === 0 ? (
+                <option value="">No connected agents</option>
+              ) : (
+                connectedAgents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} (PID {a.pid ?? "—"})
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -271,9 +297,37 @@ export default function FlameGraphsPage() {
         </div>
       </div>
 
+      {!loading && connectedAgents.length === 0 && (
+        <div className="flex flex-col gap-2 rounded-xl border border-[#E5A33D]/30 bg-[#E5A33D]/10 p-4 text-xs text-[#172B3A]">
+          <div className="flex items-center gap-2 font-semibold">
+            <Terminal className="h-4 w-4 text-[#B7791F]" />
+            <span>No Connected Profiling Agent</span>
+          </div>
+          <p className="text-[#718096]">
+            Start the Target Workload Simulator with in-process async-aware
+            instrumentation to collect real OS thread &amp; coroutine samples:
+          </p>
+          <pre className="overflow-x-auto rounded-lg border border-[#E3E9ED] bg-[#FFFFFF] p-2.5 font-mono text-[11px] text-[#172B3A]">
+            {`$env:PYTHONPATH="D:\\TachyonPulse\\TachyonPulse\\agent"; $env:TACHYONPULSE_PROFILE="1"; $env:TACHYONPULSE_MODE="async_aware"; .\\.venv\\Scripts\\python.exe -m uvicorn app:app --app-dir simulator --port 8001`}
+          </pre>
+        </div>
+      )}
+
       {error && (
         <div className="rounded-xl border border-[#D95757]/30 bg-[#D95757]/10 p-4 text-xs text-[#D95757]">
           {error}
+        </div>
+      )}
+
+      {activeSession?.diagnostic_message && (
+        <div className="flex items-start gap-2.5 rounded-xl border border-[#E5A33D]/35 bg-[#E5A33D]/10 p-4 text-xs text-[#172B3A]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B7791F]" />
+          <div>
+            <p className="font-semibold">Profiling Diagnostic</p>
+            <p className="mt-0.5 text-[#718096]">
+              {activeSession.diagnostic_message}
+            </p>
+          </div>
         </div>
       )}
 
@@ -328,7 +382,7 @@ export default function FlameGraphsPage() {
           <div>
             <p className="text-[11px] text-[#718096]">Process ID</p>
             <p className="mt-0.5 font-mono text-xs font-semibold text-[#172B3A]">
-              {activeSession.process_id ?? "—"}
+              {activeSession.process_id ?? "Missing"}
             </p>
           </div>
           <div>
@@ -367,7 +421,13 @@ export default function FlameGraphsPage() {
               <StatusBadge
                 label={activeSession.status}
                 variant={
-                  activeSession.status === "running" ? "success" : "neutral"
+                  activeSession.status === "running"
+                    ? "success"
+                    : activeSession.status === "failed"
+                      ? "error"
+                      : activeSession.status === "completed_empty"
+                        ? "warning"
+                        : "neutral"
                 }
               />
             </div>
@@ -406,7 +466,7 @@ export default function FlameGraphsPage() {
         ) : (
           <FlameGraphViewer
             flameTree={profileData?.flame_tree}
-            emptyMessage="No data available yet. Start a profiling session or import a folded stack profile."
+            emptyMessage="No data available yet. Start a profiling session on a connected agent or import a folded stack profile."
           />
         )}
       </div>

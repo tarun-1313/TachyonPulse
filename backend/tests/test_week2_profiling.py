@@ -211,6 +211,15 @@ def test_profiling_session_lifecycle_and_import_api(
     assert imp_res.json()["is_imported"] is True
     assert imp_res.json()["total_samples"] == 4
 
+    # Deep 60-frame stack must serialize cleanly without Pydantic depth error
+    deep_stack = ";".join(f"frame_{i}" for i in range(60))
+    deep_res = isolated_client.post(
+        "/api/v1/profiling/import",
+        json={"folded_text": f"{deep_stack} 3"},
+    )
+    assert deep_res.status_code == 200
+    assert deep_res.json()["total_samples"] == 3
+
 
 def test_hidden_50ms_blocking_detection_without_source_modification(tmp_path) -> None:
     """

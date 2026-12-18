@@ -28,8 +28,16 @@ class ProfilingSessionResponse(BaseModel):
     thread_count: int = 0
     task_count: int = 0
     profile_location: Optional[str] = None
+    diagnostic_message: Optional[str] = None
 
     model_config = {"from_attributes": True}
+
+
+class SessionDiagnosticRequest(BaseModel):
+    """Diagnostic failure message reported by an agent for a profiling session."""
+
+    diagnostic_message: str = Field(..., min_length=1)
+    mark_failed: bool = True
 
 
 class FrameItem(BaseModel):

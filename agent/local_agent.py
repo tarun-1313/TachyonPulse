@@ -163,6 +163,36 @@ async def run_agent_cycle(
             batch_resp.raise_for_status()
             logger.info("Submitted %d local target check(s).", len(results))
 
+        # 4. Check for UI-started profiling sessions on this external agent
+        try:
+            active_resp = await client.get(
+                f"{base}/api/v1/profiling/sessions/active",
+                params={"agent_name": agent_name},
+                headers=headers,
+            )
+            if active_resp.status_code == 200 and active_resp.json():
+                active_sess = active_resp.json()
+                sess_id = active_sess["id"]
+                target_pid = active_sess.get("process_id") or proc.pid
+                from profiler.thread_sampler import try_pyspy_dump
+
+                dump_res = try_pyspy_dump(int(target_pid))
+                if not dump_res["supported"]:
+                    diag = (
+                        f"External py-spy attachment failed for PID {target_pid}: "
+                        f"{dump_res['error']}. Launch the target service with "
+                        "PYTHONPATH=agent and TACHYONPULSE_PROFILE=1 for full "
+                        "in-process OS thread + async-aware profiling."
+                    )
+                    await client.post(
+                        f"{base}/api/v1/profiling/sessions/{sess_id}/diagnostic",
+                        json={"diagnostic_message": diag, "mark_failed": True},
+                        headers=headers,
+                    )
+                    logger.warning(diag)
+        except Exception as exc:
+            logger.debug("Active session poll skipped: %s", exc)
+
 
 def resolve_target_process(target_pid: Optional[int]) -> psutil.Process:
     """Resolve target process, unwrapping Windows venv launcher stubs if present."""

@@ -1,9 +1,9 @@
 """Profiling sessions, folded stack profiles, and blocking-call findings routes."""
 
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import PlainTextResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.orm import Session
 
 from app.api.routes.agents import verify_agent_token
@@ -23,6 +23,7 @@ from app.schemas.profiling import (
     FoldedImportRequest,
     FoldedProfileResponse,
     ProfilingSessionResponse,
+    SessionDiagnosticRequest,
     SessionStartRequest,
     StackSamplesBatch,
 )
@@ -32,7 +33,7 @@ from app.services.flamegraph_service import (
     format_call_stack_string,
     write_folded_profile_file,
 )
-from app.services.monitor_service import utc_now
+from app.services.monitor_service import refresh_agent_connection_states, utc_now
 
 router = APIRouter(prefix="/profiling", tags=["Profiling"])
 
@@ -63,7 +64,62 @@ def _to_session_response(
         thread_count=len(thread_ids),
         task_count=len(task_names),
         profile_location=latest_profile.profile_location if latest_profile else None,
+        diagnostic_message=session.diagnostic_message,
     )
+
+
+@router.get("/sessions/active", response_model=Optional[ProfilingSessionResponse])
+def get_active_session_for_agent(
+    agent_name: str = Query(..., min_length=2),
+    _token: str = Depends(verify_agent_token),
+    db: Session = Depends(get_db),
+) -> Optional[ProfilingSessionResponse]:
+    """Return the latest running profiling session assigned to this agent."""
+    agent = db.query(Agent).filter(Agent.name == agent_name).first()
+    if agent is None:
+        return None
+    session = (
+        db.query(ProfilingSession)
+        .filter(
+            ProfilingSession.agent_id == agent.id,
+            ProfilingSession.status == "running",
+        )
+        .order_by(ProfilingSession.start_time.desc())
+        .first()
+    )
+    if session is None:
+        return None
+    return _to_session_response(db, session)
+
+
+@router.post(
+    "/sessions/{session_id}/diagnostic",
+    response_model=ProfilingSessionResponse,
+)
+def report_session_diagnostic(
+    session_id: int,
+    payload: SessionDiagnosticRequest,
+    _token: str = Depends(verify_agent_token),
+    db: Session = Depends(get_db),
+) -> ProfilingSessionResponse:
+    """Record a clear diagnostic error from an agent (e.g. py-spy ABI/permission error)."""
+    session = (
+        db.query(ProfilingSession)
+        .filter(ProfilingSession.id == session_id)
+        .first()
+    )
+    if session is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profiling session not found.",
+        )
+    session.diagnostic_message = payload.diagnostic_message
+    if payload.mark_failed:
+        session.status = "failed"
+        session.end_time = utc_now()
+    db.commit()
+    db.refresh(session)
+    return _to_session_response(db, session)
 
 
 @router.post(
@@ -75,16 +131,51 @@ def start_profiling_session(
     payload: SessionStartRequest,
     db: Session = Depends(get_db),
 ) -> ProfilingSessionResponse:
-    """Start a new profiling session in PostgreSQL."""
+    """Start a new profiling session linked to a connected agent and target PID."""
     if payload.profiling_mode not in {"standard", "async_aware", "lightweight"}:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="profiling_mode must be 'standard', 'async_aware', or 'lightweight'.",
         )
 
+    refresh_agent_connection_states(db)
+
+    agent: Optional[Agent] = None
+    if payload.agent_id is not None:
+        agent = db.query(Agent).filter(Agent.id == payload.agent_id).first()
+        if agent is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Selected profiling agent not found.",
+            )
+        if agent.status != "connected":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Agent '{agent.name}' is disconnected. Start the target process "
+                    "with TACHYONPULSE_PROFILE=1 before starting a profiling session."
+                ),
+            )
+    else:
+        agent = (
+            db.query(Agent)
+            .filter(Agent.status == "connected")
+            .order_by(Agent.last_seen_at.desc())
+            .first()
+        )
+        if agent is None and payload.process_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "No connected profiling agent found. Start the Target Workload "
+                    "Simulator with TACHYONPULSE_PROFILE=1 and PYTHONPATH=agent."
+                ),
+            )
+
+    resolved_pid = payload.process_id or (agent.pid if agent else None)
     session = ProfilingSession(
-        agent_id=payload.agent_id,
-        process_id=payload.process_id,
+        agent_id=agent.id if agent else None,
+        process_id=resolved_pid,
         profiling_mode=payload.profiling_mode,
         start_time=utc_now(),
         status="running",
@@ -113,12 +204,23 @@ def stop_profiling_session(
             detail="Profiling session not found.",
         )
 
-    session.status = "stopped"
     session.end_time = utc_now()
 
     samples = (
         db.query(StackSample).filter(StackSample.session_id == session.id).all()
     )
+    if not samples:
+        session.status = "completed_empty"
+        if not session.diagnostic_message:
+            session.diagnostic_message = (
+                "Session ended with 0 samples collected. Ensure the target process "
+                "is running with TACHYONPULSE_PROFILE=1 and active requests are hitting it."
+            )
+        db.commit()
+        db.refresh(session)
+        return _to_session_response(db, session)
+
+    session.status = "stopped"
     folded_text = build_folded_text_from_samples(samples)
     location = write_folded_profile_file(session.id, folded_text)
 
@@ -167,11 +269,11 @@ def get_profiling_session(
     return _to_session_response(db, session)
 
 
-@router.get("/sessions/{session_id}/folded", response_model=FoldedProfileResponse)
+@router.get("/sessions/{session_id}/folded")
 def get_session_folded_profile(
     session_id: int,
     db: Session = Depends(get_db),
-) -> FoldedProfileResponse:
+) -> JSONResponse:
     """Generate and return folded stack text + d3-flame-graph tree from real samples."""
     session = (
         db.query(ProfilingSession)
@@ -193,12 +295,14 @@ def get_session_folded_profile(
         if folded_text
         else {"name": "root", "value": 0, "children": []}
     )
-    return FoldedProfileResponse(
-        session_id=session.id,
-        is_imported=False,
-        total_samples=len(samples),
-        folded_text=folded_text,
-        flame_tree=flame_tree,
+    return JSONResponse(
+        content={
+            "session_id": session.id,
+            "is_imported": False,
+            "total_samples": len(samples),
+            "folded_text": folded_text,
+            "flame_tree": flame_tree,
+        }
     )
 
 
@@ -310,6 +414,9 @@ def ingest_stack_samples(
         )
         inserted += 1
 
+    if session.process_id is None and payload.process_id is not None:
+        session.process_id = payload.process_id
+
     session.total_samples += inserted
     db.commit()
     return {"session_id": session.id, "ingested": inserted}
@@ -368,8 +475,8 @@ def list_blocking_findings(
     )
 
 
-@router.post("/import", response_model=FoldedProfileResponse)
-def import_folded_profile(payload: FoldedImportRequest) -> FoldedProfileResponse:
+@router.post("/import")
+def import_folded_profile(payload: FoldedImportRequest) -> JSONResponse:
     """Parse and validate a static folded-stack profile for Flame Graph rendering."""
     try:
         flame_tree = folded_text_to_flame_tree(payload.folded_text)
@@ -379,10 +486,12 @@ def import_folded_profile(payload: FoldedImportRequest) -> FoldedProfileResponse
             detail=str(exc),
         ) from exc
 
-    return FoldedProfileResponse(
-        session_id=None,
-        is_imported=True,
-        total_samples=flame_tree["value"],
-        folded_text=payload.folded_text.strip(),
-        flame_tree=flame_tree,
+    return JSONResponse(
+        content={
+            "session_id": None,
+            "is_imported": True,
+            "total_samples": flame_tree["value"],
+            "folded_text": payload.folded_text.strip(),
+            "flame_tree": flame_tree,
+        }
     )

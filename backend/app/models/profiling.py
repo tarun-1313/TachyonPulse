@@ -41,6 +41,7 @@ class ProfilingSession(Base):
         default="running",
     )
     total_samples: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    diagnostic_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     samples: Mapped[List["StackSample"]] = relationship(
         back_populates="session",

@@ -44,6 +44,16 @@ def init_db() -> bool:
                             "ADD COLUMN status_detail VARCHAR(32) NOT NULL DEFAULT 'offline'"
                         )
                     )
+        if "profiling_sessions" in inspector.get_table_names():
+            cols = {c["name"] for c in inspector.get_columns("profiling_sessions")}
+            if "diagnostic_message" not in cols:
+                with db_session.engine.begin() as conn:
+                    conn.execute(
+                        text(
+                            "ALTER TABLE profiling_sessions "
+                            "ADD COLUMN diagnostic_message TEXT"
+                        )
+                    )
         logger.info("Database tables verified/created successfully.")
         return True
     except SQLAlchemyError as exc:
