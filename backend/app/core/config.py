@@ -22,9 +22,11 @@ class Settings(BaseSettings):
     DATABASE_URL: str = ""
     SECRET_KEY: str = "dev-only-placeholder-change-in-production"
     CORS_ORIGINS: List[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ]
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5177",
+    "http://127.0.0.1:5177",
+]
 
     model_config = SettingsConfigDict(
         env_file=str(ROOT_ENV_PATH) if ROOT_ENV_PATH.exists() else ".env",
