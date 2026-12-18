@@ -4,6 +4,8 @@ import { Flame } from "lucide-react";
 export default function FlameGraphsPage() {
   const [mode, setMode] = useState("CPU");
   const [profile, setProfile] = useState("On-CPU");
+  const [zoom, setZoom] = useState(1);
+  const [showGraph, setShowGraph] = useState(true);
 
   const summaryCards = [
     { title: "Process ID", value: "1024" },
@@ -13,6 +15,14 @@ export default function FlameGraphsPage() {
     { title: "Threads", value: "8" },
     { title: "Tasks", value: "24" },
     { title: "Status", value: "Completed" },
+  ];
+
+  const graphData = [
+    { name: "Main Function", width: 100, color: "#e76f51" },
+    { name: "Process Data", width: 75, color: "#f4a261" },
+    { name: "API Call", width: 55, color: "#e9c46a" },
+    { name: "Load Data", width: 35, color: "#2a9d8f" },
+    { name: "Calculate", width: 25, color: "#457b9d" },
   ];
 
   return (
@@ -41,6 +51,7 @@ export default function FlameGraphsPage() {
         </h2>
 
         <div className="flex flex-wrap gap-3">
+
           <button
             onClick={() => setMode("CPU")}
             className={`px-5 py-2 rounded-lg ${
@@ -72,6 +83,7 @@ export default function FlameGraphsPage() {
             <option value="Off-CPU">Off-CPU</option>
             <option value="Wall Clock">Wall Clock</option>
           </select>
+
         </div>
 
         <div className="bg-gray-50 p-4 rounded-lg">
@@ -80,8 +92,8 @@ export default function FlameGraphsPage() {
         </div>
       </div>
 
-      {/* Profiling Summary Cards */}
-      <div className="mt-8">
+      {/* Profiling Summary */}
+      <div>
         <h2 className="text-xl font-bold text-[#172B4D] mb-4">
           Profiling Summary
         </h2>
@@ -90,18 +102,93 @@ export default function FlameGraphsPage() {
           {summaryCards.map((item) => (
             <div
               key={item.title}
-              className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm"
+              className="bg-white border rounded-xl p-5 shadow-sm"
             >
-              <p className="text-sm text-gray-500">
-                {item.title}
-              </p>
-
+              <p className="text-sm text-gray-500">{item.title}</p>
               <h3 className="text-2xl font-bold text-[#172B4D] mt-2">
                 {item.value}
               </h3>
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Flame Graph Viewer */}
+      <div className="bg-white border rounded-xl p-5 space-y-4">
+
+        <div className="flex justify-between items-center flex-wrap gap-3">
+          <h2 className="text-xl font-bold text-[#172B4D]">
+            Flame Graph Viewer
+          </h2>
+
+          <button
+            onClick={() => setZoom(1)}
+            className="bg-orange-500 text-white px-4 py-2 rounded-lg"
+          >
+            Reset Zoom
+          </button>
+        </div>
+
+        {/* Legend */}
+        <div className="flex gap-5 flex-wrap text-sm">
+          <span>🟠 CPU Intensive</span>
+          <span>🟡 Normal Usage</span>
+          <span>🟢 Low Usage</span>
+        </div>
+
+        {/* Graph Container */}
+        <div className="bg-gray-100 border rounded-lg p-5 overflow-auto min-h-64">
+
+          {showGraph ? (
+            <div
+              style={{
+                transform: `scale(${zoom})`,
+                transformOrigin: "top left"
+              }}
+            >
+              {graphData.map((item, index) => (
+                <div
+                  key={item.name}
+                  onClick={() => setZoom(Math.min(zoom + 0.2, 2))}
+                  style={{
+                    width: `${item.width}%`,
+                    backgroundColor: item.color
+                  }}
+                  className="p-3 mb-2 rounded text-white font-semibold cursor-pointer"
+                >
+                  {item.name}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-16">
+              <h3 className="text-xl font-bold">
+                No Flame Graph Available
+              </h3>
+              <p className="text-gray-500 mt-2">
+                Upload profiling data to view the flame graph.
+              </p>
+            </div>
+          )}
+
+        </div>
+
+        <div className="flex gap-3">
+          <button
+            onClick={() => setShowGraph(!showGraph)}
+            className="bg-blue-600 text-white px-4 py-2 rounded-lg"
+          >
+            {showGraph ? "Show Empty State" : "Show Flame Graph"}
+          </button>
+
+          <button
+            onClick={() => setZoom(Math.min(zoom + 0.2, 2))}
+            className="bg-gray-700 text-white px-4 py-2 rounded-lg"
+          >
+            Zoom In
+          </button>
+        </div>
+
       </div>
 
     </div>

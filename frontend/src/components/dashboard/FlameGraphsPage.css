@@ -1,0 +1,85 @@
+.flame-page {
+  background: #111827;
+  color: white;
+  padding: 25px;
+  border-radius: 12px;
+  margin: 20px;
+}
+
+.flame-page h1 {
+  font-size: 28px;
+  color: white;
+}
+
+.flame-page p {
+  color: #aaa;
+}
+
+.reset-btn {
+  background: #f97316;
+  color: white;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin: 15px 0;
+}
+
+.reset-btn:hover {
+  background: #ea580c;
+}
+
+.legend {
+  display: flex;
+  gap: 25px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  border-radius: 3px;
+}
+
+.orange {
+  background: #e76f51;
+}
+
+.yellow {
+  background: #e9c46a;
+}
+
+.green {
+  background: #2a9d8f;
+}
+
+.flame-container {
+  background: #1f2937;
+  padding: 25px;
+  border: 1px solid #374151;
+  border-radius: 10px;
+  min-height: 250px;
+  overflow: auto;
+}
+
+.flame-bars {
+  transform-origin: top left;
+}
+
+.flame-bar {
+  padding: 12px;
+  margin: 8px 0;
+  border-radius: 4px;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 10px;
+  color: #aaa;
+}
