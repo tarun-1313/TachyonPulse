@@ -450,11 +450,15 @@ export default function FlameGraphsPage() {
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#718096]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-[#087E8B]" />
-              Async Coroutine Chain
+              Async Root
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#4C9FAD]" />
-              OS Thread Stack
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#2C6E7F]" />
+              OS Thread Root
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-gradient-to-r from-[#E11D48] via-[#087E8B] to-[#7C3AED]" />
+              Unique Color Per Function
             </span>
           </div>
         </div>

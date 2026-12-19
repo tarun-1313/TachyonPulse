@@ -1,7 +1,69 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
 import flamegraph from "d3-flame-graph";
 import { RotateCcw, Search } from "lucide-react";
+
+/**
+ * Normalize a frame label (strip [async]/[thread] prefix and :line suffix)
+ * so every distinct function maps deterministically to a unique color.
+ */
+function normalizeFunctionKey(rawName) {
+  if (!rawName) return "unknown";
+  let clean = rawName
+    .replace(/^\[(async|thread)\]\s*/i, "")
+    .trim();
+  const colonIdx = clean.lastIndexOf(":");
+  if (colonIdx > 0 && /^\d+$/.test(clean.slice(colonIdx + 1))) {
+    clean = clean.slice(0, colonIdx);
+  }
+  return clean || rawName;
+}
+
+/**
+ * Generate a distinct, high-contrast HSL color for every function name
+ * using FNV-1a hashing + golden-angle hue spacing.
+ */
+export function getFunctionColor(rawName, stackType = "frame") {
+  if (!rawName || rawName === "root") return "#334155";
+  if (rawName.startsWith("[async]")) return "#087E8B";
+  if (rawName.startsWith("[thread]")) return "#2C6E7F";
+
+  const key = normalizeFunctionKey(rawName);
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  // Spread hues evenly with golden angle (137.508 deg)
+  const hue = Math.round(((hash >>> 0) * 137.508) % 360);
+  const saturation = stackType === "async" ? 72 : 66 + ((hash >>> 8) % 14);
+  const lightness = 41 + ((hash >>> 16) % 11);
+  return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+}
+
+/**
+ * Collect top distinct functions by sample weight for the interactive legend.
+ */
+function extractTopFunctions(node, map = new Map()) {
+  if (!node) return map;
+  if (node.name && node.name !== "root") {
+    const fnKey = normalizeFunctionKey(node.name);
+    const prev = map.get(fnKey) || {
+      name: fnKey,
+      color: getFunctionColor(node.name, node.stackType),
+      value: 0,
+    };
+    prev.value = Math.max(prev.value, node.value || 0);
+    map.set(fnKey, prev);
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      extractTopFunctions(child, map);
+    }
+  }
+  return map;
+}
 
 export default function FlameGraphViewer({ flameTree, emptyMessage }) {
   const containerRef = useRef(null);
@@ -10,6 +72,13 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
   const [hoveredFrame, setHoveredFrame] = useState(null);
 
   const hasSamples = flameTree && flameTree.value > 0;
+
+  const topFunctions = useMemo(() => {
+    if (!hasSamples) return [];
+    const collected = Array.from(extractTopFunctions(flameTree).values());
+    collected.sort((a, b) => b.value - a.value);
+    return collected.slice(0, 10);
+  }, [flameTree, hasSamples]);
 
   useEffect(() => {
     if (!containerRef.current || !hasSamples) {
@@ -24,7 +93,7 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
 
     const chart = flamegraph()
       .width(width)
-      .cellHeight(22)
+      .cellHeight(24)
       .transitionDuration(250)
       .minFrameSize(1)
       .selfValue(false)
@@ -35,17 +104,17 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
             value: d.data.value,
             pct: ((d.data.value / totalValue) * 100).toFixed(1),
             stackType: d.data.stackType || "frame",
+            color: getFunctionColor(d.data.name, d.data.stackType),
           });
         }
       });
 
     if (typeof chart.setColorMapper === "function") {
-      chart.setColorMapper((d, originalColor) => {
+      chart.setColorMapper((d) => {
+        if (d?.highlight) return "#F59E0B";
         const name = d?.data?.name || "";
-        const st = d?.data?.stackType;
-        if (name.startsWith("[async]") || st === "async") return "#087E8B";
-        if (name.startsWith("[thread]") || st === "thread") return "#4C9FAD";
-        return originalColor;
+        const st = d?.data?.stackType || "frame";
+        return getFunctionColor(name, st);
       });
     }
 
@@ -58,8 +127,7 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
     };
   }, [flameTree, hasSamples]);
 
-  const handleSearchChange = (e) => {
-    const val = e.target.value;
+  const applySearch = (val) => {
     setSearchTerm(val);
     if (!chartRef.current) return;
     if (!val.trim()) {
@@ -88,25 +156,29 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#718096]" />
           <input
             type="text"
             value={searchTerm}
-            onChange={handleSearchChange}
+            onChange={(e) => applySearch(e.target.value)}
             placeholder="Search function name..."
             aria-label="Search function name"
             className="w-full rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] py-1.5 pl-8 pr-3 text-xs text-[#172B3A] placeholder-[#718096] focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
           />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {hoveredFrame && (
-            <div className="rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1 text-xs text-[#172B3A]">
+            <div className="inline-flex items-center gap-2 rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1 text-xs text-[#172B3A]">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                style={{ backgroundColor: hoveredFrame.color }}
+              />
               <span className="font-mono font-semibold">{hoveredFrame.name}</span>
-              <span className="mx-1.5 text-[#718096]">&middot;</span>
+              <span className="text-[#718096]">&middot;</span>
               <span>
                 {hoveredFrame.value} samples ({hoveredFrame.pct}%)
               </span>
@@ -115,7 +187,7 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
           <button
             type="button"
             onClick={handleResetZoom}
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#172B3A] hover:bg-[#F4F7F8]"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#172B3A] transition-colors hover:bg-[#F4F7F8]"
           >
             <RotateCcw className="h-3.5 w-3.5 text-[#087E8B]" />
             Reset Zoom
@@ -123,10 +195,39 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
         </div>
       </div>
 
+      {/* Per-Function Color Palette Chips */}
+      {topFunctions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {topFunctions.map((fn) => {
+            const isSelected =
+              searchTerm.trim().toLowerCase() === fn.name.toLowerCase();
+            return (
+              <button
+                key={fn.name}
+                type="button"
+                onClick={() => applySearch(isSelected ? "" : fn.name)}
+                title={`Highlight ${fn.name} (${fn.value} samples)`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all ${
+                  isSelected
+                    ? "border-[#172B3A] bg-[#172B3A] text-white"
+                    : "border-[#E3E9ED] bg-[#FFFFFF] text-[#172B3A] hover:border-[#087E8B]/50 hover:bg-[#F4F7F8]"
+                }`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: fn.color }}
+                />
+                <span className="font-mono">{fn.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       <div
         ref={containerRef}
         data-testid="flamegraph-canvas"
-        className="w-full overflow-x-auto rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-4"
+        className="tp-flame-canvas w-full overflow-x-auto rounded-xl border border-[#E3E9ED] p-4 shadow-inner"
       />
     </div>
   );

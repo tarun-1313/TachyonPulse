@@ -26,3 +26,38 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* Creative Flame Graph Canvas & Frame Styling */
+.tp-flame-canvas {
+  background-color: #FAFCFD;
+  background-image: radial-gradient(#DCE4EA 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.tp-flame-canvas .d3-flame-graph rect {
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1px;
+  rx: 4px;
+  ry: 4px;
+  cursor: pointer;
+  transition: filter 150ms ease, opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.tp-flame-canvas .d3-flame-graph g:hover > rect {
+  filter: brightness(1.08) drop-shadow(0 2px 5px rgba(23, 43, 58, 0.18));
+  stroke: #172B3A;
+  stroke-width: 1.5px;
+}
+
+.tp-flame-canvas .d3-flame-graph .d3-flame-graph-label {
+  font-family: "Inter", "Manrope", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  fill: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.55);
+  pointer-events: none;
+}
+
+.tp-flame-canvas .d3-flame-graph g.fade > rect {
+  opacity: 0.45;
+}
