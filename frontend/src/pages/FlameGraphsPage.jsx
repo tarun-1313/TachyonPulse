@@ -4,6 +4,70 @@ import { Flame } from "lucide-react";
 export default function FlameGraphsPage() {
   const [mode, setMode] = useState("CPU");
   const [profile, setProfile] = useState("On-CPU");
+  const [expandedCalls, setExpandedCalls] = useState({
+  1: true,
+  2: true,
+});
+const asyncCalls = [
+  {
+    id: "1",
+    name: "fetchUserData()",
+    file: "src/services/userService.js",
+    line: 12,
+    children: [
+      {
+        id: "2",
+        name: "fetchUserAPI()",
+        file: "src/services/api.js",
+        line: 25,
+        children: [
+          {
+            id: "3",
+            name: "processResponse()",
+            file: "src/utils/response.js",
+            line: 40,
+            children: [],
+          },
+        ],
+      },
+    ],
+  },
+];
+const toggleCall = (id) => {
+  setExpandedCalls((prev) => ({
+    ...prev,
+    [id]: !prev[id],
+  }));
+};
+
+const renderCall = (call, depth = 0) => (
+  <div
+    key={call.id}
+    style={{ marginLeft: `${depth * 20}px` }}
+    className="border-l-2 border-orange-300 pl-3 py-2"
+  >
+    <button
+      type="button"
+      onClick={() => toggleCall(call.id)}
+      className="font-semibold text-gray-800 hover:text-orange-600"
+    >
+      {expandedCalls[call.id] ? "−" : "+"} {call.name}
+    </button>
+
+    <p className="text-sm text-gray-500">
+      File: {call.file}
+    </p>
+
+    <p className="text-sm text-gray-500">
+      Line: {call.line}
+    </p>
+
+    {expandedCalls[call.id] &&
+      call.children.map((child) =>
+        renderCall(child, depth + 1)
+      )}
+  </div>
+);
   const [zoom, setZoom] = useState(1);
   const [showGraph, setShowGraph] = useState(true);
 
@@ -191,6 +255,26 @@ export default function FlameGraphsPage() {
 
       </div>
 
+      {/* Async Await Chain UI */}
+      <div className="bg-white border rounded-xl p-5 mt-6">
+        <h2 className="text-xl font-bold text-gray-800 mb-2">
+          Async Await Chain
+        </h2>
+
+        <p className="text-sm text-gray-500 mb-4">
+          View nested function calls and their execution flow.
+        </p>
+
+        <div className="bg-gray-50 rounded-lg p-4">
+          <h3 className="font-semibold mb-3">
+            Function Call Tree
+          </h3>
+
+          {asyncCalls.map((call) => renderCall(call))}
+        </div>
+      </div>
     </div>
   );
 }
+
+        
