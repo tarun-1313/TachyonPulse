@@ -3,11 +3,76 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: #060B14;
     color: #F1F5F9;
     font-family: "Inter", "Manrope", ui-sans-serif, system-ui, -apple-system,
       BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+}
+
+/* Lightweight GPU-friendly ambient animations for landing page */
+@keyframes tp-aurora-drift {
+  0%, 100% {
+    transform: translate3d(-50%, 0, 0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(-46%, 18px, 0) scale(1.06);
+    opacity: 0.95;
+  }
+}
+
+@keyframes tp-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes tp-stream-pulse {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+  20%, 80% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(200%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.tp-aurora {
+  animation: tp-aurora-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tp-float {
+  animation: tp-float-slow 5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.tp-stream {
+  animation: tp-stream-pulse 7s linear infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .tp-aurora,
+  .tp-float,
+  .tp-stream {
+    animation: none !important;
   }
 }
 
