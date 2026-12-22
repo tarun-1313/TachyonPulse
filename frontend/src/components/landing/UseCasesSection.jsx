@@ -7,6 +7,12 @@ import {
   ShoppingCart,
   Wrench,
 } from "lucide-react";
+import {
+  InteractiveGlowCard,
+  Reveal,
+  StaggerContainer,
+  StaggerItem,
+} from "./MotionPrimitives";
 
 const USE_CASES = [
   {
@@ -51,37 +57,42 @@ export default function UseCasesSection() {
   return (
     <section
       id="solutions"
-      className="border-b border-slate-800/70 bg-[#080E1A] py-20"
+      className="border-b border-slate-800/70 bg-gradient-to-b from-[#080E1A] via-[#070C17] to-[#080E1A] py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <span className="inline-block rounded-full border border-teal-500/25 bg-teal-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-teal-300">
+            Use Cases
+          </span>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Built for Applications That Cannot Afford Blind Spots.
           </h2>
           <p className="mt-3 text-sm text-slate-400 sm:text-base">
             Practical observability for production websites and local Python
             workloads alike.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerContainer className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {USE_CASES.map(({ title, description, icon: Icon }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-slate-800 bg-[#0D1526] p-6 transition-colors hover:border-teal-500/40"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-teal-500/30 bg-teal-500/10 text-teal-400">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-white">
-                {title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                {description}
-              </p>
-            </div>
+            <StaggerItem key={title}>
+              <InteractiveGlowCard
+                className="h-full p-6"
+                glowColor="rgba(20, 184, 166, 0.14)"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-teal-500/30 bg-teal-500/10 text-teal-400 transition-transform duration-300 group-hover:scale-110 group-hover:border-teal-400/50">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-white transition-colors group-hover:text-teal-200">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                  {description}
+                </p>
+              </InteractiveGlowCard>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       </div>
     </section>
   );
