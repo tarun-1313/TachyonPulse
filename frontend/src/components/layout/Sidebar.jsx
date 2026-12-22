@@ -27,32 +27,32 @@ export default function Sidebar({ isOpen, onClose }) {
     <>
       {isOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#172B3A]/30 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-black/60 backdrop-blur-[1px] lg:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E3E9ED] bg-[#FFFFFF] transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800/80 bg-[#080E1A] transition-transform duration-200 lg:static lg:translate-x-0 ${
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-[#E3E9ED] px-5">
+        <div className="flex h-16 items-center justify-between border-b border-slate-800/80 px-5">
           <Link
             to="/"
             onClick={onClose}
             className="flex items-center gap-3 rounded-lg transition-opacity hover:opacity-85"
             title="Go to TachyonPulse Landing Page"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#087E8B] text-white shadow-card">
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-cyan-500/30 bg-gradient-to-br from-cyan-500/20 to-teal-500/10 text-cyan-400">
               <Activity className="h-5 w-5" />
             </div>
             <div>
-              <span className="block text-[15px] font-semibold tracking-tight text-[#172B3A]">
+              <span className="block text-[15px] font-semibold tracking-tight text-white">
                 TachyonPulse
               </span>
-              <span className="block text-[11px] font-medium text-[#718096]">
+              <span className="block text-[11px] font-medium text-slate-400">
                 Application Observability
               </span>
             </div>
@@ -61,7 +61,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#718096] transition-colors hover:bg-[#F4F7F8] hover:text-[#172B3A] lg:hidden"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white lg:hidden"
             aria-label="Close navigation menu"
           >
             <X className="h-5 w-5" />
@@ -78,8 +78,8 @@ export default function Sidebar({ isOpen, onClose }) {
               className={({ isActive }) =>
                 `group relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
                   isActive
-                    ? "bg-[#087E8B]/10 text-[#087E8B]"
-                    : "text-[#718096] hover:bg-[#F4F7F8] hover:text-[#172B3A]"
+                    ? "bg-cyan-500/10 text-cyan-300"
+                    : "text-slate-400 hover:bg-slate-800/60 hover:text-white"
                 }`
               }
             >
@@ -87,15 +87,15 @@ export default function Sidebar({ isOpen, onClose }) {
                 <>
                   {isActive && (
                     <span
-                      className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#087E8B]"
+                      className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-cyan-400"
                       aria-hidden="true"
                     />
                   )}
                   <Icon
                     className={`h-4 w-4 shrink-0 transition-colors ${
                       isActive
-                        ? "text-[#087E8B]"
-                        : "text-[#718096] group-hover:text-[#172B3A]"
+                        ? "text-cyan-400"
+                        : "text-slate-400 group-hover:text-white"
                     }`}
                   />
                   <span>{label}</span>
@@ -105,17 +105,16 @@ export default function Sidebar({ isOpen, onClose }) {
           ))}
         </nav>
 
-        <div className="border-t border-[#E3E9ED] p-4">
-          <div className="rounded-xl border border-[#E3E9ED] bg-[#F4F7F8] p-3.5">
+        <div className="border-t border-slate-800/80 p-4">
+          <div className="rounded-xl border border-slate-800 bg-[#0D1526] p-3.5">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-[#172B3A]">
-                Arctic Command
+              <p className="text-xs font-semibold text-white">
+                Observability Suite
               </p>
-              <span className="h-2 w-2 rounded-full bg-[#087E8B]" />
+              <span className="h-2 w-2 rounded-full bg-cyan-400" />
             </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-[#718096]">
-              Week 1 Foundation. Active HTTP checks &amp; Python agent profiling
-              arrive in Week 2+.
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+              Live HTTP checks, local agent profiling &amp; async flame graphs.
             </p>
           </div>
         </div>
