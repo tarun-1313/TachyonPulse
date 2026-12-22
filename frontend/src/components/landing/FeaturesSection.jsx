@@ -7,6 +7,12 @@ import {
   Gauge,
   Globe,
 } from "lucide-react";
+import {
+  InteractiveGlowCard,
+  Reveal,
+  StaggerContainer,
+  StaggerItem,
+} from "./MotionPrimitives";
 
 const FEATURES = [
   {
@@ -51,37 +57,39 @@ export default function FeaturesSection() {
   return (
     <section
       id="features"
-      className="border-b border-slate-800/70 bg-[#060B14] py-20"
+      className="relative border-b border-slate-800/70 bg-[#060B14] py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <Reveal className="mx-auto max-w-2xl text-center">
+          <span className="inline-block rounded-full border border-cyan-500/25 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+            Core Capabilities
+          </span>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Powerful Observability. Deeper Application Insights.
           </h2>
           <p className="mt-3 text-sm text-slate-400 sm:text-base">
             Six core capabilities built to connect external uptime signals with
             internal Python execution.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerContainer className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ title, description, icon: Icon }) => (
-            <div
-              key={title}
-              className="group rounded-2xl border border-slate-800 bg-[#0D1526] p-6 transition-all duration-200 hover:-translate-y-1 hover:border-cyan-500/40"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 transition-colors group-hover:bg-cyan-500/20">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-4 text-base font-semibold text-white">
-                {title}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                {description}
-              </p>
-            </div>
+            <StaggerItem key={title}>
+              <InteractiveGlowCard className="h-full p-6">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 transition-transform duration-300 group-hover:scale-110 group-hover:border-cyan-400/50 group-hover:bg-cyan-500/20">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-white transition-colors group-hover:text-cyan-200">
+                  {title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                  {description}
+                </p>
+              </InteractiveGlowCard>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerContainer>
       </div>
     </section>
   );
