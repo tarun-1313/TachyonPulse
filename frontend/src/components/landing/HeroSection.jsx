@@ -1,62 +1,181 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, Cpu, Globe } from "lucide-react";
+import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Cpu, Globe } from "lucide-react";
+import { MOTION_EASE } from "./MotionPrimitives";
 
 export default function HeroSection() {
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+
+  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
+  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
+
+  const cardX = useTransform(smoothX, [-0.5, 0.5], [-10, 10]);
+  const cardY = useTransform(smoothY, [-0.5, 0.5], [-8, 8]);
+  const badgeLeftX = useTransform(smoothX, [-0.5, 0.5], [14, -14]);
+  const badgeLeftY = useTransform(smoothY, [-0.5, 0.5], [10, -10]);
+  const badgeRightX = useTransform(smoothX, [-0.5, 0.5], [-16, 16]);
+  const badgeRightY = useTransform(smoothY, [-0.5, 0.5], [-10, 10]);
+
+  const handleMouseMove = (e) => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: coarse)").matches
+    ) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const handleMouseLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
+  };
+
   return (
-    <section className="relative overflow-hidden border-b border-slate-800/70 bg-[#060B14] py-16 sm:py-24">
-      {/* Subtle atmospheric glow */}
+    <section
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="relative overflow-hidden border-b border-slate-800/70 bg-[#060B14] py-16 sm:py-24 lg:py-28"
+    >
+      {/* Animated aurora & data-stream ambience */}
       <div
-        className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-[120px]"
+        className="tp-aurora pointer-events-none absolute -top-36 left-1/2 h-[440px] w-[780px] -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-500/15 via-teal-400/10 to-sky-500/15 blur-[120px]"
         aria-hidden="true"
       />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-1/3 h-px overflow-hidden opacity-40"
+        aria-hidden="true"
+      >
+        <div className="tp-stream h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-400 to-transparent" />
+      </div>
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-1/4 h-px overflow-hidden opacity-30"
+        aria-hidden="true"
+      >
+        <div
+          className="tp-stream h-px w-1/4 bg-gradient-to-r from-transparent via-teal-400 to-transparent"
+          style={{ animationDelay: "3.2s" }}
+        />
+      </div>
 
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Left: Copy & CTAs */}
         <div className="lg:col-span-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-cyan-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: MOTION_EASE }}
+            className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-cyan-300 shadow-sm shadow-cyan-500/10"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400" />
+            </span>
             APPLICATION OBSERVABILITY PLATFORM
-          </div>
+          </motion.div>
 
-          <h1 className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:leading-[1.12]">
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: MOTION_EASE }}
+            className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.1]"
+          >
             Your Applications. Every Signal.{" "}
-            <span className="bg-gradient-to-r from-cyan-400 to-teal-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-sky-400 bg-clip-text text-transparent">
               One Clear Picture.
             </span>
-          </h1>
+          </motion.h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+          <motion.p
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.16, ease: MOTION_EASE }}
+            className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg"
+          >
             Monitor website health, understand Python application behaviour, and
             uncover performance bottlenecks with powerful observability and
             profiling capabilities.
-          </p>
+          </motion.p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Link
-              to="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition-all hover:from-cyan-400 hover:to-teal-400"
-            >
-              Explore Dashboard
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <a
-              href="#features"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/60 px-6 py-3 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-600 hover:bg-slate-800"
-            >
-              Discover Features
-            </a>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.24, ease: MOTION_EASE }}
+            className="mt-8 flex flex-wrap items-center gap-4"
+          >
+            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+              <Link
+                to="/dashboard"
+                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/25 transition-all hover:from-cyan-400 hover:to-teal-400 hover:shadow-cyan-400/35"
+              >
+                Explore Dashboard
+                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              </Link>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <a
+                href="#features"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/60 px-6 py-3.5 text-sm font-semibold text-slate-200 backdrop-blur-sm transition-colors hover:border-cyan-500/40 hover:bg-slate-800/80 hover:text-white"
+              >
+                Discover Features
+              </a>
+            </motion.div>
+          </motion.div>
 
-          <p className="mt-6 text-xs font-medium text-slate-400">
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.34 }}
+            className="mt-6 text-xs font-medium text-slate-400"
+          >
             Built for developers who want to understand what is happening inside
             their applications.
-          </p>
+          </motion.p>
         </div>
 
-        {/* Right: Product Interface Preview */}
-        <div className="lg:col-span-6">
-          <div className="rounded-2xl border border-slate-800 bg-[#0D1526] p-4 shadow-2xl shadow-black/50">
+        {/* Right: Product Interface Preview with Mouse Parallax */}
+        <motion.div
+          initial={{ opacity: 0, y: 26, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.65, delay: 0.18, ease: MOTION_EASE }}
+          className="relative lg:col-span-6"
+        >
+          {/* Floating Telemetry Pill - Top Right (desktop) */}
+          <motion.div
+            style={{ x: badgeRightX, y: badgeRightY }}
+            className="tp-float pointer-events-none absolute -right-3 -top-5 z-20 hidden rounded-xl border border-emerald-500/30 bg-[#0D1526]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <div>
+              <p className="text-[10px] font-semibold text-white">
+                99.94% Availability
+              </p>
+              <p className="text-[9px] text-slate-400">Sample HTTP Checks</p>
+            </div>
+          </motion.div>
+
+          {/* Floating Telemetry Pill - Bottom Left (desktop) */}
+          <motion.div
+            style={{ x: badgeLeftX, y: badgeLeftY }}
+            className="tp-float pointer-events-none absolute -bottom-5 -left-4 z-20 hidden rounded-xl border border-amber-500/30 bg-[#0D1526]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
+          >
+            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <div>
+              <p className="text-[10px] font-semibold text-white">
+                50ms Stall Detected
+              </p>
+              <p className="text-[9px] text-slate-400">time.sleep (demo)</p>
+            </div>
+          </motion.div>
+
+          <motion.div
+            style={{ x: cardX, y: cardY }}
+            className="relative rounded-2xl border border-slate-800 bg-[#0D1526]/95 p-4 shadow-2xl shadow-black/60 backdrop-blur-sm"
+          >
             <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
@@ -103,7 +222,7 @@ export default function HeroSection() {
               </div>
             </div>
 
-            {/* Mini Response-Time SVG Trend */}
+            {/* Animated Response-Time SVG Trend */}
             <div className="mt-3 rounded-xl border border-slate-800 bg-[#080E1A] p-3">
               <div className="mb-2 flex items-center justify-between text-[11px]">
                 <span className="font-medium text-slate-300">
@@ -111,22 +230,38 @@ export default function HeroSection() {
                 </span>
                 <span className="font-mono text-cyan-400">p95: 112 ms</span>
               </div>
-              <svg viewBox="0 0 320 60" className="h-14 w-full">
+              <svg viewBox="0 0 320 60" className="h-14 w-full overflow-visible">
                 <defs>
                   <linearGradient id="heroLineGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#06B6D4" stopOpacity="0.35" />
                     <stop offset="100%" stopColor="#06B6D4" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-                <path
+                <motion.path
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.9, delay: 0.45 }}
                   d="M0 44 Q40 36 80 38 T160 28 T240 34 T320 18 L320 60 L0 60 Z"
                   fill="url(#heroLineGrad)"
                 />
-                <path
+                <motion.path
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.2, delay: 0.35, ease: MOTION_EASE }}
                   d="M0 44 Q40 36 80 38 T160 28 T240 34 T320 18"
                   fill="none"
                   stroke="#06B6D4"
-                  strokeWidth="2"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <motion.circle
+                  initial={{ opacity: 0, scale: 0 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3, delay: 1.4 }}
+                  cx="320"
+                  cy="18"
+                  r="3.5"
+                  fill="#22D3EE"
                 />
               </svg>
             </div>
@@ -140,29 +275,39 @@ export default function HeroSection() {
                 <span className="text-slate-400">1,130 samples (demo)</span>
               </div>
               <div className="space-y-1 font-mono text-[10px]">
-                <div className="flex gap-1">
-                  <div className="w-7/12 rounded bg-cyan-500/80 px-2 py-0.5 text-slate-950 font-semibold">
+                <motion.div
+                  initial={{ opacity: 0, scaleX: 0.85 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  transition={{ duration: 0.45, delay: 0.5, ease: MOTION_EASE }}
+                  className="flex origin-left gap-1"
+                >
+                  <div className="w-7/12 rounded bg-cyan-500/85 px-2 py-0.5 font-semibold text-slate-950">
                     request_handler
                   </div>
-                  <div className="w-5/12 rounded bg-teal-500/70 px-2 py-0.5 text-slate-950 font-semibold">
+                  <div className="w-5/12 rounded bg-teal-500/75 px-2 py-0.5 font-semibold text-slate-950">
                     background_loop
                   </div>
-                </div>
-                <div className="flex gap-1">
-                  <div className="w-4/12 rounded bg-sky-400/80 px-2 py-0.5 text-slate-950 font-semibold">
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, scaleX: 0.85 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  transition={{ duration: 0.45, delay: 0.62, ease: MOTION_EASE }}
+                  className="flex origin-left gap-1"
+                >
+                  <div className="w-4/12 rounded bg-sky-400/85 px-2 py-0.5 font-semibold text-slate-950">
                     database_query
                   </div>
-                  <div className="w-3/12 rounded bg-amber-400/85 px-2 py-0.5 text-slate-950 font-semibold">
+                  <div className="w-3/12 rounded bg-amber-400/90 px-2 py-0.5 font-semibold text-slate-950">
                     time.sleep (50ms)
                   </div>
-                  <div className="w-5/12 rounded bg-indigo-400/70 px-2 py-0.5 text-slate-950 font-semibold">
+                  <div className="w-5/12 rounded bg-indigo-400/75 px-2 py-0.5 font-semibold text-slate-950">
                     _poll
                   </div>
-                </div>
+                </motion.div>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );
