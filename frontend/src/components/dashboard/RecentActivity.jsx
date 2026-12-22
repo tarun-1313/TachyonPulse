@@ -2,31 +2,29 @@ import React from "react";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 
 const EVENT_ICONS = {
-  info: { icon: Info, style: "text-[#087E8B] bg-[#087E8B]/10" },
-  success: { icon: CheckCircle2, style: "text-[#159B72] bg-[#159B72]/10" },
-  warning: { icon: AlertTriangle, style: "text-[#B7791F] bg-[#E5A33D]/15" },
+  info: { icon: Info, style: "text-cyan-400 bg-cyan-500/15" },
+  success: { icon: CheckCircle2, style: "text-emerald-400 bg-emerald-500/15" },
+  warning: { icon: AlertTriangle, style: "text-amber-400 bg-amber-500/15" },
 };
 
 export default function RecentActivity({ activities = [] }) {
   return (
-    <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card">
+    <div className="rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20">
       <div className="mb-4">
-        <h3 className="text-sm font-semibold text-[#172B3A]">
-          Recent Activity
-        </h3>
-        <p className="text-xs text-[#718096]">
+        <h3 className="text-sm font-semibold text-white">Recent Activity</h3>
+        <p className="text-xs text-slate-400">
           Live monitoring checks and alert events from the database
         </p>
       </div>
 
       {activities.length === 0 ? (
-        <div className="rounded-[10px] border border-dashed border-[#E3E9ED] bg-[#F4F7F8] p-6 text-center">
-          <p className="text-xs font-medium text-[#718096]">
+        <div className="rounded-[10px] border border-dashed border-slate-800 bg-[#080E1A] p-6 text-center">
+          <p className="text-xs font-medium text-slate-400">
             No data available yet.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-[#E3E9ED]">
+        <div className="divide-y divide-slate-800">
           {activities.map((item) => {
             const config = EVENT_ICONS[item.type] || EVENT_ICONS.info;
             const Icon = config.icon;
@@ -42,13 +40,13 @@ export default function RecentActivity({ activities = [] }) {
                     <Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-[#172B3A]">
+                    <p className="text-sm font-medium text-slate-100">
                       {item.title}
                     </p>
-                    <p className="text-xs text-[#718096]">{item.detail}</p>
+                    <p className="text-xs text-slate-400">{item.detail}</p>
                   </div>
                 </div>
-                <span className="shrink-0 text-xs text-[#718096]">
+                <span className="shrink-0 text-xs text-slate-500">
                   {new Date(item.time).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
