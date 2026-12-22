@@ -14,28 +14,28 @@ import {
 } from "recharts";
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#FFFFFF",
-  border: "1px solid #E3E9ED",
+  backgroundColor: "#0D1526",
+  border: "1px solid #1E293B",
   borderRadius: "10px",
-  color: "#172B3A",
+  color: "#F8FAFC",
   fontSize: "12px",
-  boxShadow: "0 4px 12px -2px rgba(23, 43, 58, 0.08)",
+  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.5)",
 };
 
 function EmptyChartState({ message = "No data available yet." }) {
   return (
-    <div className="flex h-60 items-center justify-center rounded-[10px] border border-dashed border-[#E3E9ED] bg-[#F4F7F8] p-4 text-center">
-      <p className="text-xs font-medium text-[#718096]">{message}</p>
+    <div className="flex h-60 items-center justify-center rounded-[10px] border border-dashed border-slate-800 bg-[#080E1A] p-4 text-center">
+      <p className="text-xs font-medium text-slate-400">{message}</p>
     </div>
   );
 }
 
 function ChartCard({ title, subtitle, children }) {
   return (
-    <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card">
+    <div className="rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20">
       <div className="mb-4">
-        <h3 className="text-sm font-semibold text-[#172B3A]">{title}</h3>
-        <p className="text-xs text-[#718096]">{subtitle}</p>
+        <h3 className="text-sm font-semibold text-white">{title}</h3>
+        <p className="text-xs text-slate-400">{subtitle}</p>
       </div>
       {children}
     </div>
@@ -60,18 +60,18 @@ export function WebsitePerformanceCharts({
               <LineChart data={responseTimeSeries}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#E3E9ED"
+                  stroke="#1E293B"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="time"
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   tickLine={false}
-                  axisLine={{ stroke: "#E3E9ED" }}
+                  axisLine={{ stroke: "#1E293B" }}
                 />
                 <YAxis
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   unit="ms"
                   tickLine={false}
@@ -81,10 +81,10 @@ export function WebsitePerformanceCharts({
                 <Line
                   type="monotone"
                   dataKey="ms"
-                  stroke="#087E8B"
+                  stroke="#06B6D4"
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: "#087E8B", strokeWidth: 0 }}
-                  activeDot={{ r: 5, fill: "#087E8B" }}
+                  dot={{ r: 3.5, fill: "#22D3EE", strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: "#22D3EE" }}
                   name="Latency (ms)"
                 />
               </LineChart>
@@ -105,19 +105,19 @@ export function WebsitePerformanceCharts({
               <BarChart data={availabilityHistory}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#E3E9ED"
+                  stroke="#1E293B"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="day"
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   tickLine={false}
-                  axisLine={{ stroke: "#E3E9ED" }}
+                  axisLine={{ stroke: "#1E293B" }}
                 />
                 <YAxis
                   domain={[0, 100]}
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   unit="%"
                   tickLine={false}
@@ -129,7 +129,7 @@ export function WebsitePerformanceCharts({
                 />
                 <Bar
                   dataKey="uptime"
-                  fill="#159B72"
+                  fill="#10B981"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={36}
                   name="Uptime (%)"
@@ -168,18 +168,18 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
               <AreaChart data={chartData}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#E3E9ED"
+                  stroke="#1E293B"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="time"
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   tickLine={false}
-                  axisLine={{ stroke: "#E3E9ED" }}
+                  axisLine={{ stroke: "#1E293B" }}
                 />
                 <YAxis
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   unit="%"
                   tickLine={false}
@@ -189,9 +189,9 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
                 <Area
                   type="monotone"
                   dataKey="cpu"
-                  stroke="#4C9FAD"
-                  fill="#4C9FAD"
-                  fillOpacity={0.14}
+                  stroke="#22D3EE"
+                  fill="#22D3EE"
+                  fillOpacity={0.18}
                   strokeWidth={2}
                   name="CPU (%)"
                 />
@@ -213,18 +213,18 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
               <AreaChart data={chartData}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="#E3E9ED"
+                  stroke="#1E293B"
                   vertical={false}
                 />
                 <XAxis
                   dataKey="time"
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   tickLine={false}
-                  axisLine={{ stroke: "#E3E9ED" }}
+                  axisLine={{ stroke: "#1E293B" }}
                 />
                 <YAxis
-                  stroke="#718096"
+                  stroke="#94A3B8"
                   fontSize={12}
                   unit="MB"
                   tickLine={false}
@@ -234,9 +234,9 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
                 <Area
                   type="monotone"
                   dataKey="mb"
-                  stroke="#087E8B"
-                  fill="#087E8B"
-                  fillOpacity={0.12}
+                  stroke="#14B8A6"
+                  fill="#14B8A6"
+                  fillOpacity={0.18}
                   strokeWidth={2}
                   name="Memory (MB)"
                 />
