@@ -48,14 +48,14 @@ export default function AlertsPage({ searchQuery = "" }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] p-5 shadow-card sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-card sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#E5A33D]/15 text-[#B7791F]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-amber-500/20 bg-amber-500/10 text-amber-400">
             <Bell className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-base font-semibold text-[#172B3A]">Alerts</h2>
-            <p className="text-xs text-[#718096]">
+            <h2 className="text-base font-semibold text-white">Alerts</h2>
+            <p className="text-xs text-slate-400">
               Real incidents triggered by offline websites, high CPU, or
               event-loop blocking
             </p>
@@ -65,32 +65,32 @@ export default function AlertsPage({ searchQuery = "" }) {
         <button
           type="button"
           onClick={loadAlerts}
-          className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-2 text-xs font-medium text-[#172B3A] hover:bg-[#FFFFFF] sm:self-auto"
+          className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-slate-800 bg-[#080E1A] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-slate-700 hover:bg-slate-900 sm:self-auto"
         >
-          <RefreshCw className="h-3.5 w-3.5 text-[#087E8B]" />
+          <RefreshCw className="h-3.5 w-3.5 text-cyan-400" />
           Refresh
         </button>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#D95757]/30 bg-[#D95757]/10 p-4 text-xs text-[#D95757]">
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
           {error}
         </div>
       )}
 
-      <div className="rounded-xl border border-[#E3E9ED] bg-[#FFFFFF] shadow-card">
+      <div className="rounded-xl border border-slate-800 bg-[#0D1526] shadow-card">
         {loading ? (
-          <div className="p-8 text-center text-sm text-[#718096]">
+          <div className="p-8 text-center text-sm text-slate-400">
             Loading alerts...
           </div>
         ) : filteredAlerts.length === 0 ? (
-          <div className="p-8 text-center text-sm text-[#718096]">
+          <div className="p-8 text-center text-sm text-slate-400">
             {normalizedQuery
               ? `No alerts match "${searchQuery}".`
               : "No data available yet."}
           </div>
         ) : (
-          <div className="divide-y divide-[#E3E9ED]">
+          <div className="divide-y divide-slate-800">
             {filteredAlerts.map((alert) => (
               <div
                 key={alert.id}
@@ -112,12 +112,12 @@ export default function AlertsPage({ searchQuery = "" }) {
                             : "warning"
                       }
                     />
-                    <h3 className="text-sm font-semibold text-[#172B3A]">
+                    <h3 className="text-sm font-semibold text-white">
                       {alert.title}
                     </h3>
                   </div>
-                  <p className="text-xs text-[#718096]">{alert.message}</p>
-                  <p className="text-[11px] text-[#718096]">
+                  <p className="text-xs text-slate-400">{alert.message}</p>
+                  <p className="text-[11px] text-slate-500">
                     Triggered: {new Date(alert.created_at).toLocaleString()}
                     {alert.resolved_at &&
                       ` · Resolved: ${new Date(
@@ -130,7 +130,7 @@ export default function AlertsPage({ searchQuery = "" }) {
                   <button
                     type="button"
                     onClick={() => handleResolve(alert.id)}
-                    className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-[#159B72]/30 bg-[#159B72]/10 px-3 py-1.5 text-xs font-medium text-[#159B72] hover:bg-[#159B72]/15 sm:self-auto"
+                    className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20 sm:self-auto"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Mark Resolved
