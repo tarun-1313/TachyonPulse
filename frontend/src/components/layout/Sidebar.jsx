@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   Activity,
   Bell,
@@ -39,7 +39,12 @@ export default function Sidebar({ isOpen, onClose }) {
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-[#E3E9ED] px-5">
-          <div className="flex items-center gap-3">
+          <Link
+            to="/"
+            onClick={onClose}
+            className="flex items-center gap-3 rounded-lg transition-opacity hover:opacity-85"
+            title="Go to TachyonPulse Landing Page"
+          >
             <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#087E8B] text-white shadow-card">
               <Activity className="h-5 w-5" />
             </div>
@@ -51,7 +56,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 Application Observability
               </span>
             </div>
-          </div>
+          </Link>
 
           <button
             type="button"
