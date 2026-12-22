@@ -1,5 +1,7 @@
 import React, { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import { MOTION_EASE, Reveal } from "./MotionPrimitives";
 
 const FAQS = [
   {
@@ -45,46 +47,65 @@ export default function FAQSection() {
       className="border-b border-slate-800/70 bg-[#060B14] py-20"
     >
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <Reveal className="text-center">
+          <span className="inline-block rounded-full border border-cyan-500/25 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+            FAQ
+          </span>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Frequently Asked Questions
           </h2>
           <p className="mt-3 text-sm text-slate-400 sm:text-base">
             Clear answers about how TachyonPulse monitors websites and profiles
             Python applications.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-10 space-y-3">
+        <Reveal delay={0.1} className="mt-10 space-y-3">
           {FAQS.map((item, idx) => {
             const isOpen = openIdx === idx;
             return (
               <div
                 key={item.q}
-                className="overflow-hidden rounded-xl border border-slate-800 bg-[#0D1526]"
+                className={`overflow-hidden rounded-xl border transition-colors duration-200 ${
+                  isOpen
+                    ? "border-cyan-500/40 bg-[#0D1526]"
+                    : "border-slate-800 bg-[#0D1526] hover:border-slate-700"
+                }`}
               >
                 <button
                   type="button"
                   onClick={() => setOpenIdx(isOpen ? -1 : idx)}
                   aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-white transition-colors hover:bg-slate-800/40"
+                  className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold text-white transition-colors hover:bg-slate-800/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-500/60"
                 >
                   <span>{item.q}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-cyan-400 transition-transform duration-200 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                  />
+                  <motion.span
+                    animate={{ rotate: isOpen ? 180 : 0 }}
+                    transition={{ duration: 0.22, ease: MOTION_EASE }}
+                    className="ml-3 shrink-0"
+                  >
+                    <ChevronDown className="h-4 w-4 text-cyan-400" />
+                  </motion.span>
                 </button>
-                {isOpen && (
-                  <div className="border-t border-slate-800/80 px-5 py-4 text-sm leading-relaxed text-slate-300">
-                    {item.a}
-                  </div>
-                )}
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.24, ease: MOTION_EASE }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border-t border-slate-800/80 px-5 py-4 text-sm leading-relaxed text-slate-300">
+                        {item.a}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
-        </div>
+        </Reveal>
       </div>
     </section>
   );
