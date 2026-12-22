@@ -4,7 +4,7 @@ import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
 const PAGE_TITLES = {
-  "/": "Overview",
+  "/dashboard": "Overview",
   "/websites": "Websites",
   "/profiler": "Python Profiler",
   "/flame-graphs": "Flame Graphs",

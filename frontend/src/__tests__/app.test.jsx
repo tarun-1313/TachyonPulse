@@ -251,6 +251,15 @@ describe("App Navigation", () => {
     apiModule.websitesService.listWebsites.mockResolvedValue([]);
 
     render(<App />);
+    expect(
+      screen.getByText(/Your Applications\. Every Signal\./i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Explore Dashboard"));
+    await waitFor(() => {
+      expect(screen.getByText("Total Websites")).toBeInTheDocument();
+    });
+
     fireEvent.click(screen.getByText("Alerts"));
     await waitFor(() => {
       expect(screen.getByText("No data available yet.")).toBeInTheDocument();

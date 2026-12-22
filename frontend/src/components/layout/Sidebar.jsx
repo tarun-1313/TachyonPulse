@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Overview", icon: LayoutDashboard },
+  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/websites", label: "Websites", icon: Globe },
   { to: "/profiler", label: "Python Profiler", icon: Cpu },
   { to: "/flame-graphs", label: "Flame Graphs", icon: Flame },
@@ -68,7 +68,7 @@ export default function Sidebar({ isOpen, onClose }) {
             <NavLink
               key={to}
               to={to}
-              end={to === "/"}
+              end={to === "/dashboard"}
               onClick={onClose}
               className={({ isActive }) =>
                 `group relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${

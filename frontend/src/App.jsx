@@ -4,6 +4,7 @@ import DashboardLayout from "./components/layout/DashboardLayout";
 import { useBackendHealth } from "./hooks/useBackendHealth";
 import AlertsPage from "./pages/AlertsPage";
 import FlameGraphsPage from "./pages/FlameGraphsPage";
+import LandingPage from "./pages/LandingPage";
 import OverviewPage from "./pages/OverviewPage";
 import PythonProfilerPage from "./pages/PythonProfilerPage";
 import ReportsPage from "./pages/ReportsPage";
@@ -17,8 +18,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<LandingPage />} />
         <Route
-          path="/"
           element={
             <DashboardLayout
               backendHealth={backendHealth}
@@ -28,26 +29,26 @@ export default function App() {
           }
         >
           <Route
-            index
+            path="/dashboard"
             element={<OverviewPage backendHealth={backendHealth} />}
           />
           <Route
-            path="websites"
+            path="/websites"
             element={<WebsitesPage searchQuery={searchQuery} />}
           />
-          <Route path="profiler" element={<PythonProfilerPage />} />
-          <Route path="flame-graphs" element={<FlameGraphsPage />} />
+          <Route path="/profiler" element={<PythonProfilerPage />} />
+          <Route path="/flame-graphs" element={<FlameGraphsPage />} />
           <Route
-            path="alerts"
+            path="/alerts"
             element={<AlertsPage searchQuery={searchQuery} />}
           />
           <Route
-            path="reports"
+            path="/reports"
             element={<ReportsPage searchQuery={searchQuery} />}
           />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

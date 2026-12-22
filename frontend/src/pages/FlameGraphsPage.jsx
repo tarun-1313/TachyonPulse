@@ -55,7 +55,13 @@ export default function FlameGraphsPage() {
         const targetId = selectedSessionId ?? sessionsList[0].id;
         setSelectedSessionId(targetId);
         const folded = await profilingService.getFoldedProfile(targetId);
-        setProfileData(folded);
+        setProfileData((prev) =>
+          prev &&
+          prev.session_id === folded.session_id &&
+          prev.folded_text === folded.folded_text
+            ? prev
+            : folded
+        );
       } else {
         setProfileData(null);
       }
@@ -77,10 +83,10 @@ export default function FlameGraphsPage() {
   const activeSession =
     sessions.find((s) => s.id === selectedSessionId) || null;
 
-  // Auto-poll live samples while a session is running
+  // Auto-poll live samples every 5s while a session is running
   useEffect(() => {
     if (activeSession?.status !== "running") return;
-    const timer = setInterval(loadInitial, 2500);
+    const timer = setInterval(loadInitial, 5000);
     return () => clearInterval(timer);
   }, [activeSession?.status, loadInitial]);
 
@@ -449,16 +455,16 @@ export default function FlameGraphsPage() {
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#718096]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#087E8B]" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#99E2EA] border border-[#087E8B]/30" />
               Async Root
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-[#2C6E7F]" />
+              <span className="h-2.5 w-2.5 rounded-sm bg-[#B8D8E3] border border-[#2C6E7F]/30" />
               OS Thread Root
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm bg-gradient-to-r from-[#E11D48] via-[#087E8B] to-[#7C3AED]" />
-              Unique Color Per Function
+              <span className="h-2.5 w-2.5 rounded-sm bg-gradient-to-r from-[#FDA4AF] via-[#7DD3FC] to-[#C4B5FD]" />
+              Unique High-Contrast Color Per Function
             </span>
           </div>
         </div>
