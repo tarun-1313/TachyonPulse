@@ -3,22 +3,18 @@ import React, { useState } from "react";
 import { Flame } from "lucide-react";
 
 export default function FlameGraphsPage() {
-  // Profiling states
   const [mode, setMode] = useState("CPU");
   const [profile, setProfile] = useState("On-CPU");
   const [zoom, setZoom] = useState(1);
   const [showGraph, setShowGraph] = useState(true);
+  const [searchThread, setSearchThread] = useState("");
 
-  // Async Await Chain state
   const [expandedCalls, setExpandedCalls] = useState({
     1: true,
     2: true,
   });
 
-  // Thread search state
-  const [searchThread, setSearchThread] = useState("");
-
-  // Async Await Chain demo data
+  // Day 4: Async Await Chain
   const asyncCalls = [
     {
       id: "1",
@@ -45,7 +41,6 @@ export default function FlameGraphsPage() {
     },
   ];
 
-  // Toggle function calls
   const toggleCall = (id) => {
     setExpandedCalls((prev) => ({
       ...prev,
@@ -53,7 +48,6 @@ export default function FlameGraphsPage() {
     }));
   };
 
-  // Render function call tree
   const renderCall = (call, depth = 0) => (
     <div
       key={call.id}
@@ -61,20 +55,14 @@ export default function FlameGraphsPage() {
       className="border-l-2 border-orange-300 pl-3 py-2"
     >
       <button
-        type="button"
         onClick={() => toggleCall(call.id)}
         className="font-semibold text-gray-800 hover:text-orange-600"
       >
         {expandedCalls[call.id] ? "−" : "+"} {call.name}
       </button>
 
-      <p className="text-sm text-gray-500">
-        File: {call.file}
-      </p>
-
-      <p className="text-sm text-gray-500">
-        Line: {call.line}
-      </p>
+      <p className="text-sm text-gray-500">File: {call.file}</p>
+      <p className="text-sm text-gray-500">Line: {call.line}</p>
 
       {expandedCalls[call.id] &&
         call.children.map((child) =>
@@ -83,7 +71,7 @@ export default function FlameGraphsPage() {
     </div>
   );
 
-  // Profiling summary
+  // Profiling Summary
   const summaryCards = [
     { title: "Process ID", value: "1024" },
     { title: "Profiling Mode", value: profile },
@@ -94,7 +82,7 @@ export default function FlameGraphsPage() {
     { title: "Status", value: "Completed" },
   ];
 
-  // Flame graph demo data
+  // Flame Graph Data
   const graphData = [
     { name: "Main Function", width: 100, color: "#e76f51" },
     { name: "Process Data", width: 75, color: "#f4a261" },
@@ -103,7 +91,7 @@ export default function FlameGraphsPage() {
     { name: "Calculate", width: 25, color: "#457b9d" },
   ];
 
-  // Thread demo data
+  // Day 5: Thread Data
   const threads = [
     {
       id: "101",
@@ -135,11 +123,62 @@ export default function FlameGraphsPage() {
     },
   ];
 
-  // Filter threads
   const filteredThreads = threads.filter((thread) =>
     thread.id.toLowerCase().includes(searchThread.toLowerCase()) ||
     thread.name.toLowerCase().includes(searchThread.toLowerCase())
   );
+
+  // Day 6: Overhead Audit
+  const auditData = [
+    {
+      metric: "Throughput",
+      baseline: "1200 req/s",
+      tachyon: "1800 req/s",
+    },
+    {
+      metric: "Average Latency",
+      baseline: "120 ms",
+      tachyon: "80 ms",
+    },
+    {
+      metric: "P95 Latency",
+      baseline: "250 ms",
+      tachyon: "150 ms",
+    },
+    {
+      metric: "P99 Latency",
+      baseline: "400 ms",
+      tachyon: "220 ms",
+    },
+  ];
+
+  // Day 7: Detection History
+  const detectionHistory = [
+    {
+      function: "handleRequest()",
+      file: "server.js",
+      line: 45,
+      duration: "250 ms",
+      severity: "High",
+      time: "10:30 AM",
+    },
+    {
+      function: "fetchData()",
+      file: "api.js",
+      line: 28,
+      duration: "120 ms",
+      severity: "Medium",
+      time: "10:45 AM",
+    },
+    {
+      function: "processData()",
+      file: "utils.js",
+      line: 67,
+      duration: "80 ms",
+      severity: "Low",
+      time: "11:00 AM",
+    },
+  ];
 
   return (
     <div className="p-6 space-y-6">
@@ -154,7 +193,6 @@ export default function FlameGraphsPage() {
           <h1 className="text-2xl font-bold text-[#172B4D]">
             Flame Graphs
           </h1>
-
           <p className="text-sm text-gray-500">
             Analyze application performance and identify bottlenecks.
           </p>
@@ -168,7 +206,6 @@ export default function FlameGraphsPage() {
         </h2>
 
         <div className="flex flex-wrap gap-3">
-
           <button
             onClick={() => setMode("CPU")}
             className={`px-5 py-2 rounded-lg ${
@@ -200,17 +237,11 @@ export default function FlameGraphsPage() {
             <option value="Off-CPU">Off-CPU</option>
             <option value="Wall Clock">Wall Clock</option>
           </select>
-
         </div>
 
         <div className="bg-gray-50 p-4 rounded-lg">
-          <p>
-            Selected Profiling Type: <b>{mode}</b>
-          </p>
-
-          <p>
-            Selected Profiling Mode: <b>{profile}</b>
-          </p>
+          <p>Selected Profiling Type: <b>{mode}</b></p>
+          <p>Selected Profiling Mode: <b>{profile}</b></p>
         </div>
       </div>
 
@@ -226,10 +257,7 @@ export default function FlameGraphsPage() {
               key={item.title}
               className="bg-white border rounded-xl p-5 shadow-sm"
             >
-              <p className="text-sm text-gray-500">
-                {item.title}
-              </p>
-
+              <p className="text-sm text-gray-500">{item.title}</p>
               <h3 className="text-2xl font-bold text-[#172B4D] mt-2">
                 {item.value}
               </h3>
@@ -240,7 +268,6 @@ export default function FlameGraphsPage() {
 
       {/* Flame Graph Viewer */}
       <div className="bg-white border rounded-xl p-5 space-y-4">
-
         <div className="flex justify-between items-center flex-wrap gap-3">
           <h2 className="text-xl font-bold text-[#172B4D]">
             Flame Graph Viewer
@@ -254,16 +281,13 @@ export default function FlameGraphsPage() {
           </button>
         </div>
 
-        {/* Legend */}
         <div className="flex gap-5 flex-wrap text-sm">
           <span>🟠 CPU Intensive</span>
           <span>🟡 Normal Usage</span>
           <span>🟢 Low Usage</span>
         </div>
 
-        {/* Graph Container */}
         <div className="bg-gray-100 border rounded-lg p-5 overflow-auto min-h-64">
-
           {showGraph ? (
             <div
               style={{
@@ -274,7 +298,9 @@ export default function FlameGraphsPage() {
               {graphData.map((item) => (
                 <div
                   key={item.name}
-                  onClick={() => setZoom(Math.min(zoom + 0.2, 2))}
+                  onClick={() =>
+                    setZoom(Math.min(zoom + 0.2, 2))
+                  }
                   style={{
                     width: `${item.width}%`,
                     backgroundColor: item.color,
@@ -290,13 +316,11 @@ export default function FlameGraphsPage() {
               <h3 className="text-xl font-bold">
                 No Flame Graph Available
               </h3>
-
               <p className="text-gray-500 mt-2">
                 Upload profiling data to view the flame graph.
               </p>
             </div>
           )}
-
         </div>
 
         <div className="flex gap-3 flex-wrap">
@@ -314,12 +338,10 @@ export default function FlameGraphsPage() {
             Zoom In
           </button>
         </div>
-
       </div>
 
-      {/* Async Await Chain UI */}
+      {/* Day 4: Async Await Chain */}
       <div className="bg-white border rounded-xl p-5 mt-6">
-
         <h2 className="text-xl font-bold text-gray-800 mb-2">
           Async Await Chain
         </h2>
@@ -332,15 +354,12 @@ export default function FlameGraphsPage() {
           <h3 className="font-semibold mb-3">
             Function Call Tree
           </h3>
-
           {asyncCalls.map((call) => renderCall(call))}
         </div>
-
       </div>
 
-      {/* Thread Stack Viewer */}
+      {/* Day 5: Thread Stack Viewer */}
       <div className="bg-white border rounded-xl p-5 mt-6">
-
         <h2 className="text-xl font-bold mb-2">
           Thread Stack Viewer
         </h2>
@@ -349,7 +368,6 @@ export default function FlameGraphsPage() {
           View thread IDs, thread names and stack frames.
         </p>
 
-        {/* Thread Search */}
         <input
           type="text"
           placeholder="Search Thread ID or Name..."
@@ -358,7 +376,6 @@ export default function FlameGraphsPage() {
           className="w-full border rounded-lg p-3 mb-5"
         />
 
-        {/* Filtered Threads */}
         {filteredThreads.length > 0 ? (
           filteredThreads.map((thread) => (
             <div
@@ -385,15 +402,131 @@ export default function FlameGraphsPage() {
                   {index + 1}. {frame}
                 </div>
               ))}
-
             </div>
           ))
         ) : (
-          <p className="text-gray-500">
-            No threads found.
-          </p>
+          <p className="text-gray-500">No threads found.</p>
         )}
+      </div>
 
+      {/* Day 6: Overhead Audit */}
+      <div className="bg-white border rounded-xl p-5 mb-6">
+        <h2 className="text-xl font-bold text-gray-800 mb-2">
+          Overhead Audit
+        </h2>
+
+        <p className="text-sm text-gray-500 mb-5">
+          Compare Baseline vs TachyonPulse performance.
+        </p>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="bg-gray-100">
+                <th className="border p-3">Metric</th>
+                <th className="border p-3">Baseline</th>
+                <th className="border p-3">TachyonPulse</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {auditData.map((item) => (
+                <tr key={item.metric}>
+                  <td className="border p-3 font-semibold">
+                    {item.metric}
+                  </td>
+                  <td className="border p-3">{item.baseline}</td>
+                  <td className="border p-3 text-green-600 font-semibold">
+                    {item.tachyon}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Day 7: Detected Functions */}
+      <div className="bg-white border rounded-xl p-5 mt-6">
+        <h2 className="text-xl font-bold text-gray-800 mb-2">
+          Detected Functions
+        </h2>
+
+        <p className="text-sm text-gray-500 mb-5">
+          Identify functions causing performance bottlenecks.
+        </p>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-100 text-gray-700">
+                <th className="p-3">Function</th>
+                <th className="p-3">File Name</th>
+                <th className="p-3">Line Number</th>
+                <th className="p-3">Blocking Duration</th>
+                <th className="p-3">Severity</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {detectionHistory.map((item, index) => (
+                <tr key={index} className="border-b text-sm">
+                  <td className="p-3 font-medium">
+                    {item.function}
+                  </td>
+                  <td className="p-3">{item.file}</td>
+                  <td className="p-3">{item.line}</td>
+                  <td className="p-3">{item.duration}</td>
+                  <td className="p-3">
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                        item.severity === "High"
+                          ? "bg-red-100 text-red-600"
+                          : item.severity === "Medium"
+                          ? "bg-yellow-100 text-yellow-600"
+                          : "bg-green-100 text-green-600"
+                      }`}
+                    >
+                      {item.severity}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Detection History */}
+        <h3 className="text-lg font-bold mt-6 mb-3">
+          Detection History
+        </h3>
+
+        <div className="space-y-3">
+          {detectionHistory.map((item, index) => (
+            <div
+              key={index}
+              className="flex justify-between items-center border rounded-lg p-3"
+            >
+              <div>
+                <p className="font-medium text-gray-800">
+                  {item.function}
+                </p>
+                <p className="text-sm text-gray-500">
+                  {item.file} : {item.line}
+                </p>
+              </div>
+
+              <div className="text-right">
+                <p className="text-sm font-semibold">
+                  {item.duration}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {item.time}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
     </div>
