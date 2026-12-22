@@ -23,7 +23,7 @@ export default function DashboardLayout({
   const pageTitle = PAGE_TITLES[location.pathname] || "TachyonPulse";
 
   return (
-    <div className="flex min-h-screen bg-[#F4F7F8] text-[#172B3A]">
+    <div className="flex min-h-screen bg-[#060B14] text-slate-100">
       <Sidebar
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
