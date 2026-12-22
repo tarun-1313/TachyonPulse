@@ -150,8 +150,8 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
 
   if (!hasSamples) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-[#E3E9ED] bg-[#F4F7F8] p-6 text-center">
-        <p className="text-sm text-[#718096]">
+      <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-slate-800 bg-[#080E1A] p-6 text-center">
+        <p className="text-sm text-slate-400">
           {emptyMessage || "No data available yet."}
         </p>
       </div>
@@ -162,26 +162,26 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
     <div className="space-y-4">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#718096]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => applySearch(e.target.value)}
             placeholder="Search function name..."
             aria-label="Search function name"
-            className="w-full rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] py-1.5 pl-8 pr-3 text-xs text-[#172B3A] placeholder-[#718096] focus:border-[#087E8B] focus:bg-[#FFFFFF] focus:outline-none"
+            className="w-full rounded-[10px] border border-slate-800 bg-[#060B14] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:bg-[#080E1A] focus:outline-none"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {hoveredFrame && (
-            <div className="inline-flex items-center gap-2 rounded-[10px] border border-[#E3E9ED] bg-[#F4F7F8] px-3 py-1 text-xs text-[#172B3A]">
+            <div className="inline-flex items-center gap-2 rounded-[10px] border border-slate-800 bg-[#080E1A] px-3 py-1 text-xs text-slate-100">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-sm"
                 style={{ backgroundColor: hoveredFrame.color }}
               />
               <span className="font-mono font-semibold">{hoveredFrame.name}</span>
-              <span className="text-[#718096]">&middot;</span>
+              <span className="text-slate-500">&middot;</span>
               <span>
                 {hoveredFrame.value} samples ({hoveredFrame.pct}%)
               </span>
@@ -190,9 +190,9 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
           <button
             type="button"
             onClick={handleResetZoom}
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E3E9ED] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#172B3A] transition-colors hover:bg-[#F4F7F8]"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-slate-800 bg-[#080E1A] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-[#087E8B]" />
+            <RotateCcw className="h-3.5 w-3.5 text-cyan-400" />
             Reset Zoom
           </button>
         </div>
@@ -212,8 +212,8 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
                 title={`Highlight ${fn.name} (${fn.value} samples)`}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all ${
                   isSelected
-                    ? "border-[#172B3A] bg-[#172B3A] text-white"
-                    : "border-[#E3E9ED] bg-[#FFFFFF] text-[#172B3A] hover:border-[#087E8B]/50 hover:bg-[#F4F7F8]"
+                    ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
+                    : "border-slate-800 bg-[#080E1A] text-slate-300 hover:border-cyan-500/40 hover:text-white"
                 }`}
               >
                 <span
@@ -230,7 +230,7 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
       <div
         ref={containerRef}
         data-testid="flamegraph-canvas"
-        className="tp-flame-canvas w-full overflow-x-auto rounded-xl border border-[#E3E9ED] p-4 shadow-inner"
+        className="tp-flame-canvas w-full overflow-x-auto rounded-xl border border-slate-800 p-4 shadow-inner"
       />
     </div>
   );
