@@ -68,10 +68,10 @@ function ParticleNetwork({ count = 48 }) {
           />
         </bufferGeometry>
         <pointsMaterial
-          color="#22D3EE"
-          size={0.075}
+          color="#648CFF"
+          size={0.072}
           transparent
-          opacity={0.75}
+          opacity={0.7}
           sizeAttenuation
         />
       </points>
@@ -84,7 +84,7 @@ function ParticleNetwork({ count = 48 }) {
             itemSize={3}
           />
         </bufferGeometry>
-        <lineBasicMaterial color="#14B8A6" transparent opacity={0.18} />
+        <lineBasicMaterial color="#45D6C5" transparent opacity={0.14} />
       </lineSegments>
     </group>
   );
