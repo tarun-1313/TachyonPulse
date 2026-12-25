@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { Html, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
 const MEM_SERIES = [
@@ -13,22 +13,31 @@ const MEM_SERIES = [
   { time: "10:30", rss: 64, heap: 44 },
 ];
 
-function buildRibbon(series, key, zOffset) {
-  const shape = new THREE.Shape();
-  const xSpan = 6.0;
-  const pts = series.map((d, i) => ({
-    x: -xSpan / 2 + (i / (series.length - 1)) * xSpan,
-    y: (d[key] / 100) * 2.4,
-    ...d,
-  }));
-  shape.moveTo(pts[0].x, 0);
-  pts.forEach((p) => shape.lineTo(p.x, p.y));
-  shape.lineTo(pts[pts.length - 1].x, 0);
-  shape.closePath();
+function sampleSeries(key, tNorm) {
+  const scaled = tNorm * (MEM_SERIES.length - 1);
+  const idx = Math.min(MEM_SERIES.length - 2, Math.floor(scaled));
+  const frac = scaled - idx;
+  const smooth = frac * frac * (3 - 2 * frac);
+  return MEM_SERIES[idx][key] * (1 - smooth) + MEM_SERIES[idx + 1][key] * smooth;
+}
 
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.42, bevelEnabled: false });
-  geo.translate(0, -1.1, zOffset);
-  return { geo, pts };
+function createTerrainRibbon(key, zCenter, depthWidth) {
+  const width = 6.0;
+  const geo = new THREE.PlaneGeometry(width, depthWidth, 32, 8);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const tNorm = (x + width / 2) / width;
+    const edgeFade = 0.55 + 0.45 * (1 - Math.abs(z) / (depthWidth / 2));
+    const val = sampleSeries(key, tNorm) * edgeFade;
+    pos.setY(i, (val / 100) * 2.4 - 1.05);
+  }
+  geo.translate(0, 0, zCenter);
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function MemoryLayersScene({ onHoverPoint }) {
@@ -36,99 +45,97 @@ function MemoryLayersScene({ onHoverPoint }) {
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const { rssGeo, heapGeo, rssPts } = useMemo(() => {
-    const rss = buildRibbon(MEM_SERIES, "rss", -0.65);
-    const heap = buildRibbon(MEM_SERIES, "heap", 0.15);
-    return { rssGeo: rss.geo, heapGeo: heap.geo, rssPts: rss.pts };
+    const width = 6.0;
+    const pts = MEM_SERIES.map((d, i) => ({
+      x: -width / 2 + (i / (MEM_SERIES.length - 1)) * width,
+      y: (d.rss / 100) * 2.4 - 1.05,
+      z: -0.65,
+      ...d,
+    }));
+    return {
+      rssGeo: createTerrainRibbon("rss", -0.65, 1.05),
+      heapGeo: createTerrainRibbon("heap", 0.65, 1.05),
+      rssPts: pts,
+    };
   }, []);
 
   useFrame(({ clock }) => {
-    if (!groupRef.current) return;
-    groupRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.3) * 0.08;
+    if (!groupRef.current || hoveredIdx !== null) return;
+    groupRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.24) * 0.09;
   });
 
   return (
     <group ref={groupRef}>
-      <gridHelper args={[8, 12, "#24344D", "#152136"]} position={[0, -1.12, 0]} />
+      <gridHelper args={[8.2, 12, "#24344D", "#142034"]} position={[0, -1.07, 0]} />
 
-      {/* Back Layer: Process RSS (Violet) */}
+      {/* Back Layer: Process RSS (Translucent Violet) */}
       <mesh geometry={rssGeo}>
         <meshStandardMaterial
           color="#A78BFA"
-          emissive="#7C3AED"
+          emissive="#6D28D9"
           emissiveIntensity={0.28}
           transparent
-          opacity={0.74}
-          roughness={0.3}
+          opacity={0.72}
+          roughness={0.25}
+          metalness={0.18}
+          side={THREE.DoubleSide}
         />
       </mesh>
+      <mesh geometry={rssGeo} position={[0, 0.005, 0]}>
+        <meshBasicMaterial color="#C4B5FD" wireframe transparent opacity={0.16} />
+      </mesh>
 
-      {/* Front Layer: Python Heap (Aurora Blue) */}
+      {/* Front Layer: Python Heap (Translucent Electric Blue) */}
       <mesh geometry={heapGeo}>
         <meshStandardMaterial
           color="#648CFF"
           emissive="#3B5CCC"
           emissiveIntensity={0.32}
           transparent
-          opacity={0.8}
-          roughness={0.28}
+          opacity={0.78}
+          roughness={0.22}
+          metalness={0.2}
+          side={THREE.DoubleSide}
         />
+      </mesh>
+      <mesh geometry={heapGeo} position={[0, 0.005, 0]}>
+        <meshBasicMaterial color="#93B1FF" wireframe transparent opacity={0.15} />
       </mesh>
 
       {rssPts.map((pt, idx) => {
         const isHovered = hoveredIdx === idx;
         return (
-          <mesh
-            key={pt.time}
-            position={[pt.x, pt.y - 1.1, -0.22]}
-            scale={isHovered ? 1.5 : 1}
-            onPointerOver={(e) => {
-              e.stopPropagation();
-              setHoveredIdx(idx);
-              onHoverPoint(pt);
-            }}
-            onPointerOut={() => {
-              setHoveredIdx(null);
-              onHoverPoint(null);
-            }}
-          >
-            <sphereGeometry args={[0.095, 16, 16]} />
-            <meshStandardMaterial
-              color={isHovered ? "#45D6C5" : "#C4B5FD"}
-              emissive={isHovered ? "#45D6C5" : "#A78BFA"}
-              emissiveIntensity={0.75}
-            />
-          </mesh>
+          <group key={pt.time} position={[pt.x, pt.y + 0.06, pt.z]}>
+            <mesh
+              scale={isHovered ? 1.55 : 1}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                setHoveredIdx(idx);
+                onHoverPoint(pt);
+              }}
+              onPointerOut={() => {
+                setHoveredIdx(null);
+                onHoverPoint(null);
+              }}
+            >
+              <sphereGeometry args={[0.09, 16, 16]} />
+              <meshStandardMaterial
+                color={isHovered ? "#45D6C5" : "#C4B5FD"}
+                emissive={isHovered ? "#45D6C5" : "#A78BFA"}
+                emissiveIntensity={0.8}
+              />
+            </mesh>
+            {isHovered && (
+              <Html distanceFactor={8} position={[0, 0.28, 0]} center>
+                <div className="pointer-events-none whitespace-nowrap rounded-lg border border-white/15 bg-[#111C2D]/95 px-2.5 py-1 font-mono text-[10px] text-[#E5ECF5] shadow-xl">
+                  {pt.time} · RSS {pt.rss}MB · Heap {pt.heap}MB
+                </div>
+              </Html>
+            )}
+          </group>
         );
       })}
     </group>
-  );
-}
-
-export function Memory2DFallback() {
-  return (
-    <div className="flex h-full flex-col justify-between rounded-xl border border-slate-800 bg-[#080E1A] p-4">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-white">Memory Usage (Demo)</span>
-        <span className="font-mono text-teal-300">RSS 64 MB · Heap 44 MB</span>
-      </div>
-      <svg viewBox="0 0 280 90" className="my-2 h-32 w-full">
-        <path
-          d="M0 50 L46 46 L92 38 L138 30 L184 18 L230 42 L280 40 L280 90 L0 90 Z"
-          fill="#14B8A6"
-          fillOpacity="0.25"
-        />
-        <path
-          d="M0 64 L46 60 L92 52 L138 46 L184 34 L230 58 L280 56 L280 90 L0 90 Z"
-          fill="#38BDF8"
-          fillOpacity="0.3"
-        />
-      </svg>
-      <div className="flex justify-between font-mono text-[10px] text-slate-400">
-        <span>RSS (Teal)</span>
-        <span>Heap (Sky)</span>
-        <span>Cleanup @ 10:25</span>
-      </div>
-    </div>
   );
 }
 
@@ -139,7 +146,7 @@ export default function Memory3DGraph({ inView = true }) {
     <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B1221]">
       <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center justify-between text-[11px]">
         <div>
-          <span className="font-semibold text-[#E5ECF5]">3D Memory Layers</span>
+          <span className="font-semibold text-[#E5ECF5]">3D Memory Terrain</span>
           <span className="ml-2 rounded border border-[#A78BFA]/25 bg-[#A78BFA]/10 px-1.5 py-0.5 text-[9px] text-[#A78BFA]">
             Demo Data
           </span>
@@ -154,13 +161,19 @@ export default function Memory3DGraph({ inView = true }) {
       <Canvas
         frameloop={inView ? "always" : "never"}
         dpr={[1, 1.75]}
-        camera={{ position: [1.1, 1.5, 5.4], fov: 42 }}
+        camera={{ position: [1.6, 2.1, 5.5], fov: 40 }}
       >
-        <ambientLight intensity={0.7} />
-        <pointLight position={[4, 5, 4]} intensity={1.2} color="#A78BFA" />
-        <pointLight position={[-4, 3, 2]} intensity={0.7} color="#648CFF" />
+        <ambientLight intensity={0.65} />
+        <directionalLight position={[4, 6, 4]} intensity={1.0} color="#E5ECF5" />
+        <pointLight position={[4, 4, -2]} intensity={0.9} color="#A78BFA" />
+        <pointLight position={[-4, 3, 2]} intensity={0.8} color="#648CFF" />
         <MemoryLayersScene onHoverPoint={setHovered} />
-        <OrbitControls enableZoom={false} enablePan={false} maxPolarAngle={Math.PI / 2.05} />
+        <OrbitControls
+          enablePan={false}
+          minDistance={3.8}
+          maxDistance={8.5}
+          maxPolarAngle={Math.PI / 2.08}
+        />
       </Canvas>
     </div>
   );
