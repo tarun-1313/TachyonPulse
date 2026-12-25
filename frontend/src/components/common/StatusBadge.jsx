@@ -1,11 +1,11 @@
 import React from "react";
 
 const VARIANT_STYLES = {
-  success: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
-  warning: "border-amber-500/30 bg-amber-500/15 text-amber-300",
-  error: "border-rose-500/30 bg-rose-500/15 text-rose-300",
-  info: "border-cyan-500/30 bg-cyan-500/15 text-cyan-300",
-  neutral: "border-slate-700 bg-slate-800/70 text-slate-300",
+  success: "border-[#45D6C5]/25 bg-[#45D6C5]/10 text-[#45D6C5]",
+  warning: "border-[#F5B85B]/25 bg-[#F5B85B]/10 text-[#F5B85B]",
+  error: "border-[#F16D83]/25 bg-[#F16D83]/10 text-[#F16D83]",
+  info: "border-[#648CFF]/25 bg-[#648CFF]/10 text-[#648CFF]",
+  neutral: "border-white/[0.08] bg-[#1D2B40] text-[#8E9FB8]",
 };
 
 export default function StatusBadge({ label, variant = "neutral" }) {
