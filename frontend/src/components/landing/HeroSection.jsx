@@ -1,22 +1,31 @@
-import React from "react";
+import React, { lazy } from "react";
 import { Link } from "react-router-dom";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Cpu, Globe } from "lucide-react";
 import { MOTION_EASE } from "./MotionPrimitives";
+import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
+
+const HeroParticleField3D = lazy(() => import("./HeroParticleField3D"));
+
+const GRADIENT_PHRASE = "One Clear Picture.";
 
 export default function HeroSection() {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
-  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
+  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 22 });
+  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 22 });
 
+  // True 3D perspective tilt on the floating hero dashboard
+  const cardRotateY = useTransform(smoothX, [-0.5, 0.5], [-7, 7]);
+  const cardRotateX = useTransform(smoothY, [-0.5, 0.5], [6, -6]);
   const cardX = useTransform(smoothX, [-0.5, 0.5], [-10, 10]);
   const cardY = useTransform(smoothY, [-0.5, 0.5], [-8, 8]);
-  const badgeLeftX = useTransform(smoothX, [-0.5, 0.5], [14, -14]);
-  const badgeLeftY = useTransform(smoothY, [-0.5, 0.5], [10, -10]);
-  const badgeRightX = useTransform(smoothX, [-0.5, 0.5], [-16, 16]);
-  const badgeRightY = useTransform(smoothY, [-0.5, 0.5], [-10, 10]);
+
+  const badgeLeftX = useTransform(smoothX, [-0.5, 0.5], [16, -16]);
+  const badgeLeftY = useTransform(smoothY, [-0.5, 0.5], [12, -12]);
+  const badgeRightX = useTransform(smoothX, [-0.5, 0.5], [-18, 18]);
+  const badgeRightY = useTransform(smoothY, [-0.5, 0.5], [-12, 12]);
 
   const handleMouseMove = (e) => {
     if (
@@ -41,6 +50,15 @@ export default function HeroSection() {
       onMouseLeave={handleMouseLeave}
       className="relative overflow-hidden border-b border-slate-800/70 bg-[#060B14] py-16 sm:py-24 lg:py-28"
     >
+      {/* 3D Particle Network Background (Desktop/Tablet WebGL) */}
+      <div className="pointer-events-none absolute inset-0 z-0 opacity-75">
+        <Canvas3DWrapper heightClass="h-full" fallback={null}>
+          {({ inView, tier }) => (
+            <HeroParticleField3D inView={inView} tier={tier} />
+          )}
+        </Canvas3DWrapper>
+      </div>
+
       {/* Animated aurora & data-stream ambience */}
       <div
         className="tp-aurora pointer-events-none absolute -top-36 left-1/2 h-[440px] w-[780px] -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-500/15 via-teal-400/10 to-sky-500/15 blur-[120px]"
@@ -52,24 +70,15 @@ export default function HeroSection() {
       >
         <div className="tp-stream h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-400 to-transparent" />
       </div>
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-1/4 h-px overflow-hidden opacity-30"
-        aria-hidden="true"
-      >
-        <div
-          className="tp-stream h-px w-1/4 bg-gradient-to-r from-transparent via-teal-400 to-transparent"
-          style={{ animationDelay: "3.2s" }}
-        />
-      </div>
 
-      <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
         {/* Left: Copy & CTAs */}
         <div className="lg:col-span-6">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: MOTION_EASE }}
-            className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-cyan-300 shadow-sm shadow-cyan-500/10"
+            className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-cyan-300 shadow-sm shadow-cyan-500/10 backdrop-blur-sm"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
@@ -85,15 +94,29 @@ export default function HeroSection() {
             className="mt-5 text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-[3.35rem] lg:leading-[1.1]"
           >
             Your Applications. Every Signal.{" "}
-            <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-sky-400 bg-clip-text text-transparent">
-              One Clear Picture.
+            <span className="inline-block bg-gradient-to-r from-cyan-400 via-teal-300 to-sky-400 bg-clip-text text-transparent">
+              {GRADIENT_PHRASE.split("").map((ch, idx) => (
+                <motion.span
+                  key={`${ch}-${idx}`}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.3,
+                    delay: 0.25 + idx * 0.022,
+                    ease: MOTION_EASE,
+                  }}
+                  className="inline-block whitespace-pre"
+                >
+                  {ch}
+                </motion.span>
+              ))}
             </span>
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.16, ease: MOTION_EASE }}
+            transition={{ duration: 0.55, delay: 0.22, ease: MOTION_EASE }}
             className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg"
           >
             Monitor website health, understand Python application behaviour, and
@@ -104,13 +127,13 @@ export default function HeroSection() {
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.24, ease: MOTION_EASE }}
+            transition={{ duration: 0.5, delay: 0.3, ease: MOTION_EASE }}
             className="mt-8 flex flex-wrap items-center gap-4"
           >
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
                 to="/dashboard"
-                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/25 transition-all hover:from-cyan-400 hover:to-teal-400 hover:shadow-cyan-400/35"
+                className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 px-6 py-3.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/30 transition-all hover:from-cyan-400 hover:to-teal-400 hover:shadow-cyan-400/45"
               >
                 Explore Dashboard
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -119,7 +142,7 @@ export default function HeroSection() {
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
               <a
                 href="#features"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/60 px-6 py-3.5 text-sm font-semibold text-slate-200 backdrop-blur-sm transition-colors hover:border-cyan-500/40 hover:bg-slate-800/80 hover:text-white"
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-700/90 bg-slate-900/70 px-6 py-3.5 text-sm font-semibold text-slate-200 backdrop-blur-sm transition-colors hover:border-cyan-500/40 hover:bg-slate-800/80 hover:text-white"
               >
                 Discover Features
               </a>
@@ -129,7 +152,7 @@ export default function HeroSection() {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.34 }}
+            transition={{ duration: 0.5, delay: 0.4 }}
             className="mt-6 text-xs font-medium text-slate-400"
           >
             Built for developers who want to understand what is happening inside
@@ -137,17 +160,26 @@ export default function HeroSection() {
           </motion.p>
         </div>
 
-        {/* Right: Product Interface Preview with Mouse Parallax */}
+        {/* Right: Floating 3D Product Interface Preview with Energy Rings */}
         <motion.div
-          initial={{ opacity: 0, y: 26, scale: 0.97 }}
+          initial={{ opacity: 0, y: 26, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.65, delay: 0.18, ease: MOTION_EASE }}
           className="relative lg:col-span-6"
         >
+          {/* Animated Cyan Energy Rings */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-6 hidden items-center justify-center lg:flex"
+          >
+            <div className="h-[380px] w-[380px] animate-pulse rounded-full border border-cyan-500/20 shadow-[0_0_80px_rgba(6,182,212,0.12)]" />
+            <div className="absolute h-[450px] w-[450px] rounded-full border border-teal-500/10" />
+          </div>
+
           {/* Floating Telemetry Pill - Top Right (desktop) */}
           <motion.div
             style={{ x: badgeRightX, y: badgeRightY }}
-            className="tp-float pointer-events-none absolute -right-3 -top-5 z-20 hidden rounded-xl border border-emerald-500/30 bg-[#0D1526]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
+            className="tp-float pointer-events-none absolute -right-3 -top-5 z-20 hidden rounded-xl border border-emerald-500/35 bg-[#0D1526]/90 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
           >
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             <div>
@@ -161,7 +193,7 @@ export default function HeroSection() {
           {/* Floating Telemetry Pill - Bottom Left (desktop) */}
           <motion.div
             style={{ x: badgeLeftX, y: badgeLeftY }}
-            className="tp-float pointer-events-none absolute -bottom-5 -left-4 z-20 hidden rounded-xl border border-amber-500/30 bg-[#0D1526]/95 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
+            className="tp-float pointer-events-none absolute -bottom-5 -left-4 z-20 hidden rounded-xl border border-amber-500/35 bg-[#0D1526]/90 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
           >
             <AlertTriangle className="h-4 w-4 text-amber-400" />
             <div>
@@ -173,8 +205,14 @@ export default function HeroSection() {
           </motion.div>
 
           <motion.div
-            style={{ x: cardX, y: cardY }}
-            className="relative rounded-2xl border border-slate-800 bg-[#0D1526]/95 p-4 shadow-2xl shadow-black/60 backdrop-blur-sm"
+            style={{
+              x: cardX,
+              y: cardY,
+              rotateX: cardRotateX,
+              rotateY: cardRotateY,
+              transformPerspective: 1100,
+            }}
+            className="relative rounded-2xl border border-cyan-500/25 bg-[#0D1526]/95 p-4 shadow-2xl shadow-cyan-950/40 backdrop-blur-md"
           >
             <div className="mb-3 flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
