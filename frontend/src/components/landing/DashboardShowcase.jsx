@@ -29,17 +29,17 @@ export default function DashboardShowcase() {
   return (
     <section
       id="showcase"
-      className="relative border-b border-slate-800/70 bg-gradient-to-b from-[#080E1A] via-[#070C17] to-[#080E1A] py-20"
+      className="relative border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0C1424] to-[#080D18] py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <span className="inline-block rounded-full border border-cyan-500/25 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+          <span className="inline-block rounded-full border border-[#648CFF]/20 bg-[#648CFF]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#648CFF]">
             3D Observability Command Center
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#E5ECF5] sm:text-4xl">
             Everything You Need to Understand Performance
           </h2>
-          <p className="mt-3 text-sm text-slate-400 sm:text-base">
+          <p className="mt-3 text-sm text-[#8E9FB8] sm:text-base">
             Explore interactive 3D telemetry across CPU, layered memory, HTTP
             response times, and profiling overhead benchmarks.
           </p>
@@ -54,19 +54,19 @@ export default function DashboardShowcase() {
             opacity: frameOpacity,
             transformPerspective: 1200,
           }}
-          className="mt-12 overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1526] shadow-2xl shadow-black/70"
+          className="mt-12 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111C2D] shadow-2xl shadow-black/70"
         >
-          <div className="flex items-center justify-between border-b border-slate-800 bg-[#0A1120] px-4 py-3">
+          <div className="flex items-center justify-between border-b border-white/[0.07] bg-[#1D2B40] px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-              <span className="h-3 w-3 rounded-full bg-amber-400/80" />
+              <span className="h-3 w-3 rounded-full bg-[#F5B85B]/80" />
               <span className="h-3 w-3 rounded-full bg-emerald-400/80" />
             </div>
-            <div className="rounded-md border border-slate-800 bg-[#060B14] px-4 py-1 font-mono text-[11px] text-slate-400">
+            <div className="rounded-md border border-white/[0.07] bg-[#080D18] px-4 py-1 font-mono text-[11px] text-[#8E9FB8]">
               app.tachyonpulse.local/dashboard
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[10px] font-medium text-cyan-300">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-[#648CFF]/25 bg-[#648CFF]/10 px-2.5 py-0.5 text-[10px] font-medium text-[#648CFF]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#45D6C5]" />
               Illustrative Demo View
             </span>
           </div>
@@ -75,16 +75,16 @@ export default function DashboardShowcase() {
             {/* Top KPI Strip */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { label: "Availability (Demo)", val: "99.94%", color: "text-emerald-400" },
-                { label: "Avg Response (Demo)", val: "92 ms", color: "text-white" },
-                { label: "CPU Usage (Demo)", val: "24.5%", color: "text-cyan-400" },
-                { label: "Memory RSS (Demo)", val: "68.4 MB", color: "text-teal-300" },
+                { label: "Availability (Demo)", val: "99.94%", color: "text-[#45D6C5]" },
+                { label: "Avg Response (Demo)", val: "92 ms", color: "text-[#E5ECF5]" },
+                { label: "CPU Usage (Demo)", val: "24.5%", color: "text-[#45D6C5]" },
+                { label: "Memory RSS (Demo)", val: "68.4 MB", color: "text-[#A78BFA]" },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl border border-slate-800 bg-[#080E1A] p-3 transition-colors hover:border-cyan-500/30"
+                  className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-3 transition-colors hover:border-[#648CFF]/25"
                 >
-                  <p className="text-[11px] text-slate-400">{stat.label}</p>
+                  <p className="text-[11px] text-[#8E9FB8]">{stat.label}</p>
                   <p className={`mt-1 text-lg font-semibold ${stat.color}`}>
                     {stat.val}
                   </p>
@@ -113,48 +113,48 @@ export default function DashboardShowcase() {
 
             {/* Bottom Row: Targets + Active Profiling + Blocking Alert */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="rounded-xl border border-slate-800 bg-[#080E1A] p-4 lg:col-span-6">
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-4 lg:col-span-6">
                 <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                    <Globe className="h-4 w-4 text-cyan-400" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#E5ECF5]">
+                    <Globe className="h-4 w-4 text-[#45D6C5]" />
                     Website Monitoring Targets
                   </div>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-[11px] text-[#8E9FB8]">
                     SSRF-protected checks
                   </span>
                 </div>
                 <div className="space-y-2 text-xs">
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#0D1526] px-3 py-2">
-                    <span className="font-medium text-slate-200">
+                  <div className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#111C2D] px-3 py-2">
+                    <span className="font-medium text-[#E5ECF5]">
                       https://api.example.com
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                    <span className="inline-flex items-center gap-1.5 text-[#45D6C5]">
                       <CheckCircle2 className="h-3.5 w-3.5" /> 200 OK &middot;
                       74 ms
                     </span>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800/80 bg-[#0D1526] px-3 py-2">
-                    <span className="font-medium text-slate-200">
+                  <div className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#111C2D] px-3 py-2">
+                    <span className="font-medium text-[#E5ECF5]">
                       http://127.0.0.1:8001/health
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-cyan-400">
+                    <span className="inline-flex items-center gap-1.5 text-[#45D6C5]">
                       <Cpu className="h-3.5 w-3.5" /> Local Agent &middot; 4 ms
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-800 bg-[#080E1A] p-4 lg:col-span-3">
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-4 lg:col-span-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-white">
-                    <Flame className="h-4 w-4 text-cyan-400" />
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#E5ECF5]">
+                    <Flame className="h-4 w-4 text-[#45D6C5]" />
                     Active Session
                   </div>
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                  <span className="rounded-full bg-[#45D6C5]/15 px-2 py-0.5 text-[10px] font-medium text-[#45D6C5]">
                     async_aware
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#8E9FB8]">
                   PID 7256 &middot; 1,130 samples &middot; 4 threads
                 </p>
                 <motion.div
@@ -162,21 +162,21 @@ export default function DashboardShowcase() {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
                   transition={{ duration: 0.4, ease: MOTION_EASE }}
-                  className="mt-2.5 rounded bg-cyan-400/90 px-2 py-1 font-mono text-[10px] font-semibold text-slate-950"
+                  className="mt-2.5 rounded bg-[#45D6C5]/90 px-2 py-1 font-mono text-[10px] font-semibold text-[#080D18]"
                 >
                   [async] Task-10; _async_worker
                 </motion.div>
               </div>
 
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 lg:col-span-3">
+              <div className="rounded-xl border border-[#F5B85B]/25 bg-[#F5B85B]/10 p-4 lg:col-span-3">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#F5B85B]">
                     <AlertTriangle className="h-4 w-4" />
                     Blocking Alert
                   </div>
-                  <span className="h-2 w-2 animate-ping rounded-full bg-amber-400" />
+                  <span className="h-2 w-2 animate-ping rounded-full bg-[#F5B85B]" />
                 </div>
-                <p className="mt-1.5 text-xs text-slate-200">
+                <p className="mt-1.5 text-xs text-[#E5ECF5]">
                   Detected <code className="font-mono">time.sleep</code> in{" "}
                   <code className="font-mono">hidden_blocking_route</code>{" "}
                   (~50ms stall).
