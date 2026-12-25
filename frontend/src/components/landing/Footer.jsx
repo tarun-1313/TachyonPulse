@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
-    <footer className="relative bg-[#060B14] py-12 text-slate-400">
+    <footer className="relative bg-[#080D18] py-12 text-[#8E9FB8]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent"
@@ -11,10 +11,10 @@ export default function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div className="sm:col-span-2">
           <Link to="/" className="group inline-flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 transition-colors group-hover:border-cyan-400/50">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#648CFF]/25 bg-[#648CFF]/10 transition-colors group-hover:border-cyan-400/50">
               <svg
                 viewBox="0 0 24 24"
-                className="h-4 w-4 text-cyan-400"
+                className="h-4 w-4 text-[#45D6C5]"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2.2"
@@ -24,25 +24,25 @@ export default function Footer() {
                 <path d="M3 12h4l3-7 4 14 3-7h4" />
               </svg>
             </div>
-            <span className="text-sm font-semibold text-white transition-colors group-hover:text-cyan-300">
+            <span className="text-sm font-semibold text-[#E5ECF5] transition-colors group-hover:text-[#648CFF]">
               TachyonPulse
             </span>
           </Link>
-          <p className="mt-3 max-w-sm text-xs leading-relaxed text-slate-400">
+          <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#8E9FB8]">
             Complete Visibility. Faster Insights. Better Performance. Unified
             website monitoring and Python application observability.
           </p>
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#E5ECF5]">
             Product
           </p>
           <ul className="mt-3 space-y-2 text-xs">
             <li>
               <Link
                 to="/dashboard"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 Dashboard Overview
               </Link>
@@ -50,7 +50,7 @@ export default function Footer() {
             <li>
               <a
                 href="#showcase"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 Interface Showcase
               </a>
@@ -58,7 +58,7 @@ export default function Footer() {
             <li>
               <a
                 href="#workflow"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 How It Works
               </a>
@@ -66,7 +66,7 @@ export default function Footer() {
             <li>
               <a
                 href="#faq"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 FAQ
               </a>
@@ -75,14 +75,14 @@ export default function Footer() {
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#E5ECF5]">
             Features &amp; Source
           </p>
           <ul className="mt-3 space-y-2 text-xs">
             <li>
               <Link
                 to="/websites"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 Website Monitoring
               </Link>
@@ -90,7 +90,7 @@ export default function Footer() {
             <li>
               <Link
                 to="/profiler"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 Python Profiler
               </Link>
@@ -98,7 +98,7 @@ export default function Footer() {
             <li>
               <Link
                 to="/flame-graphs"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 Flame Graphs
               </Link>
@@ -108,7 +108,7 @@ export default function Footer() {
                 href="https://github.com/tarun-1313/TachyonPulse"
                 target="_blank"
                 rel="noreferrer"
-                className="transition-colors duration-150 hover:text-cyan-400"
+                className="transition-colors duration-150 hover:text-[#45D6C5]"
               >
                 GitHub Repository
               </a>
@@ -117,7 +117,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-2 border-t border-slate-800/80 px-4 pt-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
+      <div className="mx-auto mt-10 flex max-w-7xl flex-col items-center justify-between gap-2 border-t border-white/[0.07] px-4 pt-6 text-xs text-[#6F829E] sm:flex-row sm:px-6 lg:px-8">
         <p>&copy; {new Date().getFullYear()} TachyonPulse. All rights reserved.</p>
         <p>Built for developers &amp; engineering teams.</p>
       </div>
