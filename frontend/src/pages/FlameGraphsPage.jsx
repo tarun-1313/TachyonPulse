@@ -163,17 +163,17 @@ export default function FlameGraphsPage() {
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20">
+      <div className="rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#45D6C5]/25 bg-[#45D6C5]/10 text-[#45D6C5]">
               <Flame className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-semibold text-white">
+              <h2 className="text-base font-semibold text-[#E5ECF5]">
                 Flame Graphs
               </h2>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[#8E9FB8]">
                 Interactive OS thread and async-aware coroutine await-chain
                 flame graphs rendered from folded stack profiles.
               </p>
@@ -185,7 +185,7 @@ export default function FlameGraphsPage() {
               type="button"
               onClick={handleStartProfiling}
               disabled={connectedAgents.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-[10px] bg-gradient-to-r from-cyan-500 to-teal-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:from-cyan-400 hover:to-teal-400 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#45D6C5] px-3 py-2 text-xs font-semibold text-[#080D18] hover:bg-[#5DE0D1] disabled:opacity-40"
             >
               <Play className="h-3.5 w-3.5" />
               Start Profiling
@@ -194,7 +194,7 @@ export default function FlameGraphsPage() {
               type="button"
               onClick={handleStopProfiling}
               disabled={!activeSession || activeSession.status !== "running"}
-              className="inline-flex items-center gap-1.5 rounded-[10px] border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#F16D83]/25 bg-rose-500/15 px-3 py-2 text-xs font-medium text-[#F16D83] hover:bg-rose-500/20 disabled:opacity-40"
             >
               <Square className="h-3.5 w-3.5" />
               Stop Profiling
@@ -202,37 +202,37 @@ export default function FlameGraphsPage() {
             <button
               type="button"
               onClick={loadInitial}
-              className="inline-flex items-center gap-1.5 rounded-[10px] border border-slate-700 bg-[#080E1A] px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
             >
-              <RefreshCw className="h-3.5 w-3.5 text-cyan-400" />
+              <RefreshCw className="h-3.5 w-3.5 text-[#45D6C5]" />
               Refresh
             </button>
             {selectedSessionId && !profileData?.is_imported && (
               <a
                 href={profilingService.getDownloadUrl(selectedSessionId)}
-                className="inline-flex items-center gap-1.5 rounded-[10px] border border-slate-700 bg-[#080E1A] px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
               >
-                <Download className="h-3.5 w-3.5 text-cyan-400" />
+                <Download className="h-3.5 w-3.5 text-[#45D6C5]" />
                 Export Profile
               </a>
             )}
             <button
               type="button"
               onClick={() => setShowImport((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-[10px] border border-slate-700 bg-[#080E1A] px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
             >
-              <Upload className="h-3.5 w-3.5 text-cyan-400" />
+              <Upload className="h-3.5 w-3.5 text-[#45D6C5]" />
               Import Folded
             </button>
           </div>
         </div>
 
         {/* Selectors */}
-        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-800 pt-4 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 border-t border-white/[0.07] pt-4 sm:grid-cols-3">
           <div>
             <label
               htmlFor="session-select"
-              className="block text-[11px] font-medium text-slate-400"
+              className="block text-[11px] font-medium text-[#8E9FB8]"
             >
               Profiling Session
             </label>
@@ -240,14 +240,14 @@ export default function FlameGraphsPage() {
               id="session-select"
               value={selectedSessionId || ""}
               onChange={(e) => handleSelectSession(e.target.value)}
-              className="mt-1 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+              className="mt-1 w-full rounded-[10px] border border-white/[0.07] bg-[#080D18] px-3 py-1.5 text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
             >
               {sessions.length === 0 ? (
                 <option value="">No profiling sessions yet</option>
               ) : (
                 sessions.map((s) => (
                   <option key={s.id} value={s.id}>
-                    Session #{s.id} ({s.profiling_mode}) — {s.total_samples}{" "}
+                    Session #{s.id} ({s.profiling_mode}) â€” {s.total_samples}{" "}
                     samples
                   </option>
                 ))
@@ -258,7 +258,7 @@ export default function FlameGraphsPage() {
           <div>
             <label
               htmlFor="agent-select"
-              className="block text-[11px] font-medium text-slate-400"
+              className="block text-[11px] font-medium text-[#8E9FB8]"
             >
               Target Process / Agent
             </label>
@@ -266,14 +266,14 @@ export default function FlameGraphsPage() {
               id="agent-select"
               value={selectedAgentId}
               onChange={(e) => setSelectedAgentId(e.target.value)}
-              className="mt-1 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+              className="mt-1 w-full rounded-[10px] border border-white/[0.07] bg-[#080D18] px-3 py-1.5 text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
             >
               {connectedAgents.length === 0 ? (
                 <option value="">No connected agents</option>
               ) : (
                 connectedAgents.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.name} (PID {a.pid ?? "—"})
+                    {a.name} (PID {a.pid ?? "â€”"})
                   </option>
                 ))
               )}
@@ -283,7 +283,7 @@ export default function FlameGraphsPage() {
           <div>
             <label
               htmlFor="mode-select"
-              className="block text-[11px] font-medium text-slate-400"
+              className="block text-[11px] font-medium text-[#8E9FB8]"
             >
               Profiling Mode
             </label>
@@ -291,7 +291,7 @@ export default function FlameGraphsPage() {
               id="mode-select"
               value={profilingMode}
               onChange={(e) => setProfilingMode(e.target.value)}
-              className="mt-1 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+              className="mt-1 w-full rounded-[10px] border border-white/[0.07] bg-[#080D18] px-3 py-1.5 text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
             >
               <option value="async_aware">Async-Aware Profiling</option>
               <option value="standard">Standard Thread Profiling</option>
@@ -302,33 +302,33 @@ export default function FlameGraphsPage() {
       </div>
 
       {!loading && connectedAgents.length === 0 && (
-        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-slate-200">
-          <div className="flex items-center gap-2 font-semibold text-amber-300">
+        <div className="flex flex-col gap-2 rounded-xl border border-[#F5B85B]/25 bg-[#F5B85B]/10 p-4 text-xs text-[#E5ECF5]">
+          <div className="flex items-center gap-2 font-semibold text-[#F5B85B]">
             <Terminal className="h-4 w-4" />
             <span>No Connected Profiling Agent</span>
           </div>
-          <p className="text-slate-300">
+          <p className="text-[#C5D1E3]">
             Start the Target Workload Simulator with in-process async-aware
             instrumentation to collect real OS thread &amp; coroutine samples:
           </p>
-          <pre className="overflow-x-auto rounded-lg border border-slate-800 bg-[#060B14] p-2.5 font-mono text-[11px] text-cyan-300">
+          <pre className="overflow-x-auto rounded-lg border border-white/[0.07] bg-[#080D18] p-2.5 font-mono text-[11px] text-[#648CFF]">
             {`$env:PYTHONPATH="D:\\TachyonPulse\\TachyonPulse\\agent"; $env:TACHYONPULSE_PROFILE="1"; $env:TACHYONPULSE_MODE="async_aware"; .\\.venv\\Scripts\\python.exe -m uvicorn app:app --app-dir simulator --port 8001`}
           </pre>
         </div>
       )}
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
+        <div className="rounded-xl border border-[#F16D83]/25 bg-[#F16D83]/10 p-4 text-xs text-[#F16D83]">
           {error}
         </div>
       )}
 
       {activeSession?.diagnostic_message && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs text-slate-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-[#F5B85B]/10 p-4 text-xs text-[#E5ECF5]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B85B]" />
           <div>
-            <p className="font-semibold text-amber-300">Profiling Diagnostic</p>
-            <p className="mt-0.5 text-slate-300">
+            <p className="font-semibold text-[#F5B85B]">Profiling Diagnostic</p>
+            <p className="mt-0.5 text-[#C5D1E3]">
               {activeSession.diagnostic_message}
             </p>
           </div>
@@ -339,14 +339,14 @@ export default function FlameGraphsPage() {
       {showImport && (
         <form
           onSubmit={handleImportSubmit}
-          className="space-y-3 rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20"
+          className="space-y-3 rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-[#E5ECF5]">
                 Import Static Folded Stack Profile
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#8E9FB8]">
                 Paste folded stack lines (`frame1;frame2 10`). Rendered as an
                 imported profile, separate from live monitoring data.
               </p>
@@ -354,7 +354,7 @@ export default function FlameGraphsPage() {
             <button
               type="button"
               onClick={() => setImportText(DEMO_FOLDED_PROFILE)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#080E1A] px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#0B1221] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
             >
               Load DEMO Example
             </button>
@@ -365,14 +365,14 @@ export default function FlameGraphsPage() {
             value={importText}
             onChange={(e) => setImportText(e.target.value)}
             placeholder="[async] Task-1;request_handler;process_request;database_query 15"
-            className="w-full rounded-[10px] border border-slate-800 bg-[#060B14] p-3 font-mono text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            className="w-full rounded-[10px] border border-white/[0.07] bg-[#080D18] p-3 font-mono text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
           />
 
           <div className="flex justify-end gap-2">
             <button
               type="submit"
               disabled={!importText.trim()}
-              className="rounded-[10px] bg-gradient-to-r from-cyan-500 to-teal-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:from-cyan-400 hover:to-teal-400 disabled:opacity-50"
+              className="rounded-[10px] bg-[#45D6C5] px-4 py-1.5 text-xs font-semibold text-[#080D18] hover:bg-[#5DE0D1] disabled:opacity-50"
             >
               Render Imported Profile
             </button>
@@ -382,45 +382,45 @@ export default function FlameGraphsPage() {
 
       {/* Profile Metadata */}
       {activeSession && !profileData?.is_imported && (
-        <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-[#0D1526] p-4 shadow-lg shadow-black/20 sm:grid-cols-4 lg:grid-cols-7">
+        <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/[0.07] bg-[#111C2D] p-4 shadow-lg shadow-black/20 sm:grid-cols-4 lg:grid-cols-7">
           <div>
-            <p className="text-[11px] text-slate-400">Process ID</p>
-            <p className="mt-0.5 font-mono text-xs font-semibold text-white">
+            <p className="text-[11px] text-[#8E9FB8]">Process ID</p>
+            <p className="mt-0.5 font-mono text-xs font-semibold text-[#E5ECF5]">
               {activeSession.process_id ?? "Missing"}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Mode</p>
-            <p className="mt-0.5 text-xs font-semibold text-cyan-300">
+            <p className="text-[11px] text-[#8E9FB8]">Mode</p>
+            <p className="mt-0.5 text-xs font-semibold text-[#648CFF]">
               {activeSession.profiling_mode}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Start Time</p>
-            <p className="mt-0.5 text-xs text-slate-200">
+            <p className="text-[11px] text-[#8E9FB8]">Start Time</p>
+            <p className="mt-0.5 text-xs text-[#E5ECF5]">
               {new Date(activeSession.start_time).toLocaleTimeString()}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Duration</p>
-            <p className="mt-0.5 font-mono text-xs text-slate-200">
+            <p className="text-[11px] text-[#8E9FB8]">Duration</p>
+            <p className="mt-0.5 font-mono text-xs text-[#E5ECF5]">
               {durationSeconds !== null ? `${durationSeconds}s` : "Active"}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Total Samples</p>
-            <p className="mt-0.5 font-mono text-xs font-semibold text-white">
+            <p className="text-[11px] text-[#8E9FB8]">Total Samples</p>
+            <p className="mt-0.5 font-mono text-xs font-semibold text-[#E5ECF5]">
               {activeSession.total_samples}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Threads / Tasks</p>
-            <p className="mt-0.5 font-mono text-xs text-slate-200">
+            <p className="text-[11px] text-[#8E9FB8]">Threads / Tasks</p>
+            <p className="mt-0.5 font-mono text-xs text-[#E5ECF5]">
               {activeSession.thread_count} / {activeSession.task_count}
             </p>
           </div>
           <div>
-            <p className="text-[11px] text-slate-400">Status</p>
+            <p className="text-[11px] text-[#8E9FB8]">Status</p>
             <div className="mt-0.5">
               <StatusBadge
                 label={activeSession.status}
@@ -440,10 +440,10 @@ export default function FlameGraphsPage() {
       )}
 
       {/* Flame Graph Visualization */}
-      <div className="rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20">
+      <div className="rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-white">
+            <h3 className="text-sm font-semibold text-[#E5ECF5]">
               Call-Stack Visualization
             </h3>
             {profileData?.is_imported && (
@@ -451,7 +451,7 @@ export default function FlameGraphsPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8E9FB8]">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-sm bg-[#99E2EA]" />
               Async Root
@@ -468,7 +468,7 @@ export default function FlameGraphsPage() {
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-xs text-slate-400">
+          <div className="py-12 text-center text-xs text-[#8E9FB8]">
             Loading flame graph data...
           </div>
         ) : (
