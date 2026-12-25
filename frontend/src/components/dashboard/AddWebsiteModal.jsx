@@ -83,18 +83,18 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
       aria-modal="true"
       aria-labelledby="add-website-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-slate-800 bg-[#0D1526] p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div className="w-full max-w-md rounded-xl border border-white/[0.08] bg-[#111C2D] p-6 shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
           <h2
             id="add-website-title"
-            className="text-base font-semibold text-white"
+            className="text-base font-semibold text-[#E5ECF5]"
           >
             Add Monitoring Target
           </h2>
           <button
             type="button"
             onClick={handleClose}
-            className="rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1 text-[#8E9FB8] transition-colors hover:bg-[#1D2B40] hover:text-[#E5ECF5]"
             aria-label="Close modal"
           >
             <X className="h-4 w-4" />
@@ -103,7 +103,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4" noValidate>
           {submitError && (
-            <div className="rounded-[10px] border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+            <div className="rounded-[10px] border border-[#F16D83]/30 bg-[#F16D83]/10 p-3 text-xs text-[#F16D83]">
               {submitError}
             </div>
           )}
@@ -111,7 +111,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
           <div>
             <label
               htmlFor="target-type"
-              className="block text-xs font-medium text-slate-200"
+              className="block text-xs font-medium text-[#E5ECF5]"
             >
               Target Type
             </label>
@@ -122,7 +122,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
                 setTargetType(e.target.value);
                 if (errors.url) setErrors((prev) => ({ ...prev, url: "" }));
               }}
-              className="mt-1.5 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-2 text-sm text-slate-100 transition-colors focus:border-cyan-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-3 py-2 text-sm text-[#E5ECF5] transition-colors focus:border-[#45D6C5] focus:outline-none"
             >
               <option value={TARGET_TYPES.PUBLIC}>
                 {TARGET_TYPE_LABELS[TARGET_TYPES.PUBLIC]}
@@ -139,7 +139,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
           <div>
             <label
               htmlFor="website-name"
-              className="block text-xs font-medium text-slate-200"
+              className="block text-xs font-medium text-[#E5ECF5]"
             >
               Target Name
             </label>
@@ -154,17 +154,17 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
               placeholder={
                 isLocalTarget ? "e.g., Local FastAPI App" : "e.g., Python.org"
               }
-              className="mt-1.5 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-2 text-sm text-white placeholder-slate-500 transition-colors focus:border-cyan-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-3 py-2 text-sm text-[#E5ECF5] placeholder-[#6F829E] transition-colors focus:border-[#45D6C5] focus:outline-none"
             />
             {errors.name && (
-              <p className="mt-1 text-xs text-rose-400">{errors.name}</p>
+              <p className="mt-1 text-xs text-[#F16D83]">{errors.name}</p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="website-url"
-              className="block text-xs font-medium text-slate-200"
+              className="block text-xs font-medium text-[#E5ECF5]"
             >
               Target URL
             </label>
@@ -177,17 +177,17 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
                 if (errors.url) setErrors((prev) => ({ ...prev, url: "" }));
               }}
               placeholder={URL_PLACEHOLDERS[targetType]}
-              className="mt-1.5 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-2 text-sm text-white placeholder-slate-500 transition-colors focus:border-cyan-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-3 py-2 text-sm text-[#E5ECF5] placeholder-[#6F829E] transition-colors focus:border-[#45D6C5] focus:outline-none"
             />
             {errors.url && (
-              <p className="mt-1 text-xs text-rose-400">{errors.url}</p>
+              <p className="mt-1 text-xs text-[#F16D83]">{errors.url}</p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="check-interval"
-              className="block text-xs font-medium text-slate-200"
+              className="block text-xs font-medium text-[#E5ECF5]"
             >
               Monitoring Interval
             </label>
@@ -195,7 +195,7 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
               id="check-interval"
               value={intervalSeconds}
               onChange={(e) => setIntervalSeconds(Number(e.target.value))}
-              className="mt-1.5 w-full rounded-[10px] border border-slate-800 bg-[#060B14] px-3 py-2 text-sm text-slate-100 transition-colors focus:border-cyan-500 focus:outline-none"
+              className="mt-1.5 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-3 py-2 text-sm text-[#E5ECF5] transition-colors focus:border-[#45D6C5] focus:outline-none"
             >
               {INTERVAL_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -204,15 +204,15 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
               ))}
             </select>
             {errors.intervalSeconds && (
-              <p className="mt-1 text-xs text-rose-400">
+              <p className="mt-1 text-xs text-[#F16D83]">
                 {errors.intervalSeconds}
               </p>
             )}
           </div>
 
           {isLocalTarget && (
-            <div className="flex items-start gap-2.5 rounded-[10px] border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-slate-200">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <div className="flex items-start gap-2.5 rounded-[10px] border border-[#F5B85B]/25 bg-[#F5B85B]/10 p-3 text-xs text-[#E5ECF5]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#F5B85B]" />
               <p className="leading-relaxed">
                 <strong>Local Agent Required:</strong> Localhost and local
                 network URLs are checked by the authenticated local agent on
@@ -226,14 +226,14 @@ export default function AddWebsiteModal({ isOpen, onClose, onAdd }) {
               type="button"
               onClick={handleClose}
               disabled={submitting}
-              className="rounded-[10px] border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white disabled:opacity-50"
+              className="rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-4 py-2 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#243650] disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-[10px] bg-gradient-to-r from-cyan-500 to-teal-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:from-cyan-400 hover:to-teal-400 disabled:opacity-60"
+              className="rounded-[10px] bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] transition-colors hover:bg-[#5DE0D1] disabled:opacity-60"
             >
               {submitting
                 ? isLocalTarget
