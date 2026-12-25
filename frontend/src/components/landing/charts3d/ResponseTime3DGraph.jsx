@@ -38,15 +38,15 @@ function ResponseTubeScene({ onHoverPoint }) {
 
   return (
     <group ref={groupRef}>
-      <gridHelper args={[8, 12, "#0284C7", "#1E293B"]} position={[0, -1.15, 0]} />
+      <gridHelper args={[8, 12, "#24344D", "#152136"]} position={[0, -1.15, 0]} />
 
       <mesh geometry={tubeGeo}>
         <meshStandardMaterial
-          color="#22D3EE"
-          emissive="#06B6D4"
-          emissiveIntensity={0.75}
-          roughness={0.2}
-          metalness={0.3}
+          color="#648CFF"
+          emissive="#3B5CCC"
+          emissiveIntensity={0.5}
+          roughness={0.22}
+          metalness={0.25}
         />
       </mesh>
 
@@ -69,9 +69,9 @@ function ResponseTubeScene({ onHoverPoint }) {
           >
             <sphereGeometry args={[0.11, 16, 16]} />
             <meshStandardMaterial
-              color={isHovered ? "#FDE047" : node.ms > 120 ? "#FB7185" : "#67E8F9"}
-              emissive={isHovered ? "#FACC15" : node.ms > 120 ? "#E11D48" : "#06B6D4"}
-              emissiveIntensity={0.95}
+              color={isHovered ? "#45D6C5" : node.ms > 120 ? "#F16D83" : "#45D6C5"}
+              emissive={isHovered ? "#45D6C5" : node.ms > 120 ? "#F16D83" : "#45D6C5"}
+              emissiveIntensity={0.75}
             />
           </mesh>
         );
@@ -109,15 +109,15 @@ export default function ResponseTime3DGraph({ inView = true }) {
   const [hovered, setHovered] = useState(null);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-[#080E1A]">
+    <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B1221]">
       <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center justify-between text-[11px]">
         <div>
-          <span className="font-semibold text-white">3D Response-Time</span>
-          <span className="ml-2 rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] text-cyan-300">
+          <span className="font-semibold text-[#E5ECF5]">3D Response-Time</span>
+          <span className="ml-2 rounded border border-[#648CFF]/25 bg-[#648CFF]/10 px-1.5 py-0.5 text-[9px] text-[#648CFF]">
             Demo Data
           </span>
         </div>
-        <span className="font-mono text-cyan-300">
+        <span className="font-mono text-[#648CFF]">
           {hovered
             ? `${hovered.time} · ${hovered.ms} ms (${hovered.status})`
             : "Hover points for latency"}
@@ -129,8 +129,8 @@ export default function ResponseTime3DGraph({ inView = true }) {
         dpr={[1, 1.75]}
         camera={{ position: [0.4, 1.4, 5.4], fov: 42 }}
       >
-        <ambientLight intensity={0.65} />
-        <pointLight position={[4, 5, 4]} intensity={1.3} color="#22D3EE" />
+        <ambientLight intensity={0.7} />
+        <pointLight position={[4, 5, 4]} intensity={1.2} color="#648CFF" />
         <ResponseTubeScene onHoverPoint={setHovered} />
         <OrbitControls enableZoom={false} enablePan={false} maxPolarAngle={Math.PI / 2.05} />
       </Canvas>
