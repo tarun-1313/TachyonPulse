@@ -13,19 +13,18 @@ export default function HeroSection() {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 22 });
-  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 22 });
+  const smoothX = useSpring(mouseX, { stiffness: 110, damping: 22 });
+  const smoothY = useSpring(mouseY, { stiffness: 110, damping: 22 });
 
-  // True 3D perspective tilt on the floating hero dashboard
-  const cardRotateY = useTransform(smoothX, [-0.5, 0.5], [-7, 7]);
-  const cardRotateX = useTransform(smoothY, [-0.5, 0.5], [6, -6]);
+  const cardRotateY = useTransform(smoothX, [-0.5, 0.5], [-8, 8]);
+  const cardRotateX = useTransform(smoothY, [-0.5, 0.5], [7, -7]);
   const cardX = useTransform(smoothX, [-0.5, 0.5], [-10, 10]);
   const cardY = useTransform(smoothY, [-0.5, 0.5], [-8, 8]);
 
-  const badgeLeftX = useTransform(smoothX, [-0.5, 0.5], [16, -16]);
-  const badgeLeftY = useTransform(smoothY, [-0.5, 0.5], [12, -12]);
-  const badgeRightX = useTransform(smoothX, [-0.5, 0.5], [-18, 18]);
-  const badgeRightY = useTransform(smoothY, [-0.5, 0.5], [-12, 12]);
+  const layerFrontX = useTransform(smoothX, [-0.5, 0.5], [-20, 20]);
+  const layerFrontY = useTransform(smoothY, [-0.5, 0.5], [-14, 14]);
+  const layerMidX = useTransform(smoothX, [-0.5, 0.5], [16, -16]);
+  const layerMidY = useTransform(smoothY, [-0.5, 0.5], [12, -12]);
 
   const handleMouseMove = (e) => {
     if (
@@ -48,9 +47,9 @@ export default function HeroSection() {
     <section
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="relative overflow-hidden border-b border-white/[0.06] bg-[#080D18] py-16 sm:py-24 lg:py-28"
+      className="relative overflow-hidden border-b border-white/[0.06] bg-[#080D18] py-20 sm:py-28 lg:py-32"
     >
-      {/* 3D Particle Network Background (Desktop/Tablet WebGL) */}
+      {/* 3D Particle Network Background */}
       <div className="pointer-events-none absolute inset-0 z-0 opacity-75">
         <Canvas3DWrapper heightClass="h-full" fallback={null}>
           {({ inView, tier }) => (
@@ -59,39 +58,39 @@ export default function HeroSection() {
         </Canvas3DWrapper>
       </div>
 
-      {/* Animated aurora & data-stream ambience */}
+      {/* Volumetric Aurora & Subtle Data Stream */}
       <div
-        className="tp-aurora pointer-events-none absolute -top-36 left-1/2 h-[440px] w-[780px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#648CFF]/15 via-[#A78BFA]/10 to-[#45D6C5]/10 blur-[120px]"
+        className="tp-aurora pointer-events-none absolute -top-40 left-1/2 h-[480px] w-[860px] -translate-x-1/2 rounded-full bg-gradient-to-r from-[#648CFF]/15 via-[#A78BFA]/12 to-[#45D6C5]/10 blur-[130px]"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute inset-x-0 top-1/3 h-px overflow-hidden opacity-40"
+        className="pointer-events-none absolute inset-x-0 top-1/3 h-px overflow-hidden opacity-35"
         aria-hidden="true"
       >
-        <div className="tp-stream h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-400 to-transparent" />
+        <div className="tp-stream h-px w-1/3 bg-gradient-to-r from-transparent via-[#648CFF] to-transparent" />
       </div>
 
-      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-        {/* Left: Copy & CTAs */}
-        <div className="lg:col-span-6">
+      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        {/* Left: Editorial Typography & CTAs */}
+        <div className="lg:col-span-5">
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: MOTION_EASE }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#648CFF]/25 bg-[#648CFF]/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-[#648CFF] shadow-sm shadow-cyan-500/10 backdrop-blur-sm"
+            className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-[#111C2D]/80 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-[#45D6C5] backdrop-blur-md"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#45D6C5] opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#45D6C5]" />
             </span>
-            APPLICATION OBSERVABILITY PLATFORM
+            CYBER AURORA OBSERVATORY
           </motion.div>
 
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.08, ease: MOTION_EASE }}
-            className="mt-5 text-4xl font-bold tracking-tight text-[#E5ECF5] sm:text-5xl lg:text-[3.35rem] lg:leading-[1.1]"
+            className="mt-6 text-4xl font-bold tracking-tight text-[#E5ECF5] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]"
           >
             Your Applications. Every Signal.{" "}
             <span className="inline-block bg-gradient-to-r from-[#45D6C5] via-[#648CFF] to-[#A78BFA] bg-clip-text text-transparent">
@@ -117,18 +116,18 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.22, ease: MOTION_EASE }}
-            className="mt-5 max-w-xl text-base leading-relaxed text-[#C5D1E3] sm:text-lg"
+            className="mt-6 max-w-lg text-base leading-relaxed text-[#8E9FB8] sm:text-lg"
           >
             Monitor website health, understand Python application behaviour, and
-            uncover performance bottlenecks with powerful observability and
-            profiling capabilities.
+            uncover performance bottlenecks with unified 3D observability and
+            async-aware profiling.
           </motion.p>
 
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3, ease: MOTION_EASE }}
-            className="mt-8 flex flex-wrap items-center gap-4"
+            className="mt-9 flex flex-wrap items-center gap-4"
           >
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
@@ -142,7 +141,7 @@ export default function HeroSection() {
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
               <a
                 href="#features"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-slate-900/70 px-6 py-3.5 text-sm font-semibold text-[#E5ECF5] backdrop-blur-sm transition-colors hover:border-[#648CFF]/35 hover:bg-slate-800/80 hover:text-[#E5ECF5]"
+                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-[#111C2D]/70 px-6 py-3.5 text-sm font-semibold text-[#E5ECF5] backdrop-blur-md transition-colors hover:border-white/[0.2] hover:bg-[#1D2B40]"
               >
                 Discover Features
               </a>
@@ -153,74 +152,75 @@ export default function HeroSection() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="mt-6 text-xs font-medium text-[#8E9FB8]"
+            className="mt-7 text-xs font-medium text-[#6F829E]"
           >
             Built for developers who want to understand what is happening inside
             their applications.
           </motion.p>
         </div>
 
-        {/* Right: Floating 3D Product Interface Preview with Energy Rings */}
+        {/* Right: Multi-Layered Floating 3D Observatory Dashboard */}
         <motion.div
-          initial={{ opacity: 0, y: 26, scale: 0.96 }}
+          initial={{ opacity: 0, y: 28, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.65, delay: 0.18, ease: MOTION_EASE }}
-          className="relative lg:col-span-6"
+          className="relative lg:col-span-7"
         >
-          {/* Animated Cyan Energy Rings */}
+          {/* Back Orbital Ring & Volumetric Glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-6 hidden items-center justify-center lg:flex"
+            className="pointer-events-none absolute -inset-8 hidden items-center justify-center lg:flex"
           >
-            <div className="h-[380px] w-[380px] animate-pulse rounded-full border border-[#648CFF]/15 shadow-[0_0_80px_rgba(100,140,255,0.08)]" />
-            <div className="absolute h-[450px] w-[450px] rounded-full border border-teal-500/10" />
+            <div className="h-[420px] w-[420px] rounded-full border border-[#648CFF]/15 shadow-[0_0_100px_rgba(100,140,255,0.12)]" />
+            <div className="absolute h-[500px] w-[500px] rounded-full border border-[#A78BFA]/10" />
           </div>
 
-          {/* Floating Telemetry Pill - Top Right (desktop) */}
+          {/* Layer 3 (Foreground): Floating Availability Capsule */}
           <motion.div
-            style={{ x: badgeRightX, y: badgeRightY }}
-            className="tp-float pointer-events-none absolute -right-3 -top-5 z-20 hidden rounded-xl border border-[#45D6C5]/25 bg-[#111C2D]/90 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
+            style={{ x: layerFrontX, y: layerFrontY }}
+            className="tp-float pointer-events-none absolute -right-2 -top-6 z-30 hidden rounded-xl border border-white/[0.12] bg-[#1D2B40]/90 px-3.5 py-2.5 shadow-2xl shadow-black/60 backdrop-blur-xl xl:flex xl:items-center xl:gap-2.5"
           >
             <CheckCircle2 className="h-4 w-4 text-[#45D6C5]" />
             <div>
-              <p className="text-[10px] font-semibold text-[#E5ECF5]">
+              <p className="text-[11px] font-semibold text-[#E5ECF5]">
                 99.94% Availability
               </p>
               <p className="text-[9px] text-[#8E9FB8]">Sample HTTP Checks</p>
             </div>
           </motion.div>
 
-          {/* Floating Telemetry Pill - Bottom Left (desktop) */}
+          {/* Layer 3 (Foreground): Floating Blocking Alert Capsule */}
           <motion.div
-            style={{ x: badgeLeftX, y: badgeLeftY }}
-            className="tp-float pointer-events-none absolute -bottom-5 -left-4 z-20 hidden rounded-xl border border-[#F5B85B]/25 bg-[#111C2D]/90 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-md xl:flex xl:items-center xl:gap-2"
+            style={{ x: layerMidX, y: layerMidY }}
+            className="tp-float pointer-events-none absolute -bottom-6 -left-3 z-30 hidden rounded-xl border border-[#F5B85B]/25 bg-[#1D2B40]/90 px-3.5 py-2.5 shadow-2xl shadow-black/60 backdrop-blur-xl xl:flex xl:items-center xl:gap-2.5"
           >
             <AlertTriangle className="h-4 w-4 text-[#F5B85B]" />
             <div>
-              <p className="text-[10px] font-semibold text-[#E5ECF5]">
+              <p className="text-[11px] font-semibold text-[#E5ECF5]">
                 50ms Stall Detected
               </p>
               <p className="text-[9px] text-[#8E9FB8]">time.sleep (demo)</p>
             </div>
           </motion.div>
 
+          {/* Layer 2 (Main 3D Observatory Deck) */}
           <motion.div
             style={{
               x: cardX,
               y: cardY,
               rotateX: cardRotateX,
               rotateY: cardRotateY,
-              transformPerspective: 1100,
+              transformPerspective: 1200,
             }}
-            className="relative rounded-2xl border border-[#648CFF]/20 bg-[#111C2D]/95 p-4 shadow-2xl shadow-black/50 backdrop-blur-md"
+            className="relative z-20 rounded-2xl border border-white/[0.1] bg-[#111C2D]/90 p-5 shadow-[0_32px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
           >
-            <div className="mb-3 flex items-center justify-between border-b border-white/[0.07] pb-3">
+            <div className="mb-4 flex items-center justify-between border-b border-white/[0.07] pb-3">
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#F5B85B]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#F16D83]/85" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#F5B85B]/85" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#45D6C5]/85" />
                 <span className="ml-2 font-mono text-[11px] text-[#8E9FB8]">
-                  tachyonpulse / overview
+                  observatory / live-telemetry
                 </span>
               </div>
               <span className="rounded-md border border-[#648CFF]/25 bg-[#648CFF]/10 px-2 py-0.5 text-[10px] font-medium text-[#648CFF]">
@@ -228,9 +228,9 @@ export default function HeroSection() {
               </span>
             </div>
 
-            {/* Mini Summary Strip */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-3">
+            {/* Elevated KPI Strip */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="rounded-xl border border-white/[0.06] bg-[#1D2B40]/60 p-3">
                 <div className="flex items-center justify-between text-[11px] text-[#8E9FB8]">
                   <span>Websites</span>
                   <Globe className="h-3.5 w-3.5 text-[#45D6C5]" />
@@ -240,33 +240,33 @@ export default function HeroSection() {
                 </p>
                 <p className="text-[10px] text-[#45D6C5]">All Online</p>
               </div>
-              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-3">
+              <div className="rounded-xl border border-white/[0.06] bg-[#1D2B40]/60 p-3">
                 <div className="flex items-center justify-between text-[11px] text-[#8E9FB8]">
                   <span>Avg Latency</span>
-                  <Activity className="h-3.5 w-3.5 text-[#A78BFA]" />
+                  <Activity className="h-3.5 w-3.5 text-[#648CFF]" />
                 </div>
                 <p className="mt-1 text-base font-semibold text-[#E5ECF5]">84 ms</p>
                 <p className="text-[10px] text-[#8E9FB8]">Sample HTTP</p>
               </div>
-              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-3">
+              <div className="rounded-xl border border-white/[0.06] bg-[#1D2B40]/60 p-3">
                 <div className="flex items-center justify-between text-[11px] text-[#8E9FB8]">
                   <span>CPU / Mem</span>
-                  <Cpu className="h-3.5 w-3.5 text-[#45D6C5]" />
+                  <Cpu className="h-3.5 w-3.5 text-[#A78BFA]" />
                 </div>
                 <p className="mt-1 text-base font-semibold text-[#E5ECF5]">
                   18% &middot; 64MB
                 </p>
-                <p className="text-[10px] text-[#648CFF]">Agent Active</p>
+                <p className="text-[10px] text-[#A78BFA]">Agent Active</p>
               </div>
             </div>
 
-            {/* Animated Response-Time SVG Trend */}
-            <div className="mt-3 rounded-xl border border-white/[0.07] bg-[#0B1221] p-3">
+            {/* Animated Trajectory Wave */}
+            <div className="mt-3.5 rounded-xl border border-white/[0.06] bg-[#0B1221]/90 p-3.5">
               <div className="mb-2 flex items-center justify-between text-[11px]">
-                <span className="font-medium text-[#C5D1E3]">
-                  Response-Time Trend
+                <span className="font-medium text-[#E5ECF5]">
+                  Response-Time Trajectory
                 </span>
-                <span className="font-mono text-[#45D6C5]">p95: 112 ms</span>
+                <span className="font-mono text-[#648CFF]">p95: 112 ms</span>
               </div>
               <svg viewBox="0 0 320 60" className="h-14 w-full overflow-visible">
                 <defs>
@@ -304,11 +304,11 @@ export default function HeroSection() {
               </svg>
             </div>
 
-            {/* Mini Flame Graph Bars */}
-            <div className="mt-3 rounded-xl border border-white/[0.07] bg-[#0B1221] p-3">
+            {/* Layered Async Stack Preview */}
+            <div className="mt-3.5 rounded-xl border border-white/[0.06] bg-[#0B1221]/90 p-3.5">
               <div className="mb-2 flex items-center justify-between text-[11px]">
-                <span className="font-medium text-[#C5D1E3]">
-                  Async Flame Graph Preview
+                <span className="font-medium text-[#E5ECF5]">
+                  Async Stack Topology
                 </span>
                 <span className="text-[#8E9FB8]">1,130 samples (demo)</span>
               </div>
@@ -319,10 +319,10 @@ export default function HeroSection() {
                   transition={{ duration: 0.45, delay: 0.5, ease: MOTION_EASE }}
                   className="flex origin-left gap-1"
                 >
-                  <div className="w-7/12 rounded bg-cyan-500/85 px-2 py-0.5 font-semibold text-[#080D18]">
+                  <div className="w-7/12 rounded bg-[#648CFF] px-2 py-0.5 font-semibold text-[#080D18]">
                     request_handler
                   </div>
-                  <div className="w-5/12 rounded bg-teal-500/75 px-2 py-0.5 font-semibold text-[#080D18]">
+                  <div className="w-5/12 rounded bg-[#45D6C5] px-2 py-0.5 font-semibold text-[#080D18]">
                     background_loop
                   </div>
                 </motion.div>
@@ -332,13 +332,13 @@ export default function HeroSection() {
                   transition={{ duration: 0.45, delay: 0.62, ease: MOTION_EASE }}
                   className="flex origin-left gap-1"
                 >
-                  <div className="w-4/12 rounded bg-sky-400/85 px-2 py-0.5 font-semibold text-[#080D18]">
+                  <div className="w-4/12 rounded bg-[#A78BFA] px-2 py-0.5 font-semibold text-[#080D18]">
                     database_query
                   </div>
-                  <div className="w-3/12 rounded bg-[#F5B85B]/90 px-2 py-0.5 font-semibold text-[#080D18]">
+                  <div className="w-3/12 rounded bg-[#F5B85B] px-2 py-0.5 font-semibold text-[#080D18]">
                     time.sleep (50ms)
                   </div>
-                  <div className="w-5/12 rounded bg-indigo-400/75 px-2 py-0.5 font-semibold text-[#080D18]">
+                  <div className="w-5/12 rounded bg-[#66E0D1] px-2 py-0.5 font-semibold text-[#080D18]">
                     _poll
                   </div>
                 </motion.div>
