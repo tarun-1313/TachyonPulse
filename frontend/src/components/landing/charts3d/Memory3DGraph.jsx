@@ -48,29 +48,29 @@ function MemoryLayersScene({ onHoverPoint }) {
 
   return (
     <group ref={groupRef}>
-      <gridHelper args={[8, 12, "#0F766E", "#1E293B"]} position={[0, -1.12, 0]} />
+      <gridHelper args={[8, 12, "#24344D", "#152136"]} position={[0, -1.12, 0]} />
 
-      {/* Back Layer: Process RSS */}
+      {/* Back Layer: Process RSS (Violet) */}
       <mesh geometry={rssGeo}>
         <meshStandardMaterial
-          color="#14B8A6"
-          emissive="#0D9488"
-          emissiveIntensity={0.35}
+          color="#A78BFA"
+          emissive="#7C3AED"
+          emissiveIntensity={0.28}
           transparent
-          opacity={0.72}
+          opacity={0.74}
           roughness={0.3}
         />
       </mesh>
 
-      {/* Front Layer: Python Heap */}
+      {/* Front Layer: Python Heap (Aurora Blue) */}
       <mesh geometry={heapGeo}>
         <meshStandardMaterial
-          color="#38BDF8"
-          emissive="#0284C7"
-          emissiveIntensity={0.4}
+          color="#648CFF"
+          emissive="#3B5CCC"
+          emissiveIntensity={0.32}
           transparent
           opacity={0.8}
-          roughness={0.25}
+          roughness={0.28}
         />
       </mesh>
 
@@ -93,9 +93,9 @@ function MemoryLayersScene({ onHoverPoint }) {
           >
             <sphereGeometry args={[0.095, 16, 16]} />
             <meshStandardMaterial
-              color={isHovered ? "#FDE047" : "#5EEAD4"}
-              emissive={isHovered ? "#FACC15" : "#14B8A6"}
-              emissiveIntensity={0.85}
+              color={isHovered ? "#45D6C5" : "#C4B5FD"}
+              emissive={isHovered ? "#45D6C5" : "#A78BFA"}
+              emissiveIntensity={0.75}
             />
           </mesh>
         );
@@ -136,18 +136,18 @@ export default function Memory3DGraph({ inView = true }) {
   const [hovered, setHovered] = useState(null);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-[#080E1A]">
+    <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B1221]">
       <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center justify-between text-[11px]">
         <div>
-          <span className="font-semibold text-white">3D Memory Layers</span>
-          <span className="ml-2 rounded border border-teal-500/30 bg-teal-500/10 px-1.5 py-0.5 text-[9px] text-teal-300">
+          <span className="font-semibold text-[#E5ECF5]">3D Memory Layers</span>
+          <span className="ml-2 rounded border border-[#A78BFA]/25 bg-[#A78BFA]/10 px-1.5 py-0.5 text-[9px] text-[#A78BFA]">
             Demo Data
           </span>
         </div>
-        <span className="font-mono text-teal-300">
+        <span className="font-mono text-[#A78BFA]">
           {hovered
             ? `${hovered.time} · RSS ${hovered.rss}MB / Heap ${hovered.heap}MB`
-            : "RSS (Teal) & Heap (Sky)"}
+            : "RSS (Violet) & Heap (Blue)"}
         </span>
       </div>
 
@@ -156,9 +156,9 @@ export default function Memory3DGraph({ inView = true }) {
         dpr={[1, 1.75]}
         camera={{ position: [1.1, 1.5, 5.4], fov: 42 }}
       >
-        <ambientLight intensity={0.65} />
-        <pointLight position={[4, 5, 4]} intensity={1.2} color="#14B8A6" />
-        <pointLight position={[-4, 3, 2]} intensity={0.7} color="#38BDF8" />
+        <ambientLight intensity={0.7} />
+        <pointLight position={[4, 5, 4]} intensity={1.2} color="#A78BFA" />
+        <pointLight position={[-4, 3, 2]} intensity={0.7} color="#648CFF" />
         <MemoryLayersScene onHoverPoint={setHovered} />
         <OrbitControls enableZoom={false} enablePan={false} maxPolarAngle={Math.PI / 2.05} />
       </Canvas>
