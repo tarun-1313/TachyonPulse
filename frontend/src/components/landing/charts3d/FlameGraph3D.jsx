@@ -31,7 +31,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 1,
     xStart: 0,
     width: 791 / 1130,
-    color: "#06B6D4",
+    color: "#648CFF",
   },
   {
     id: "main_thread",
@@ -42,7 +42,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 1,
     xStart: 791 / 1130,
     width: 339 / 1130,
-    color: "#14B8A6",
+    color: "#45D6C5",
   },
   {
     id: "process_req",
@@ -53,7 +53,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 2,
     xStart: 0,
     width: 497 / 1130,
-    color: "#38BDF8",
+    color: "#7FA0FF",
   },
   {
     id: "cache_get",
@@ -64,7 +64,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 2,
     xStart: 497 / 1130,
     width: 294 / 1130,
-    color: "#10B981",
+    color: "#A78BFA",
   },
   {
     id: "select_poll",
@@ -75,7 +75,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 2,
     xStart: 791 / 1130,
     width: 339 / 1130,
-    color: "#818CF8",
+    color: "#66E0D1",
   },
   {
     id: "db_query",
@@ -86,7 +86,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 3,
     xStart: 0,
     width: 310 / 1130,
-    color: "#22D3EE",
+    color: "#93B1FF",
   },
   {
     id: "blocking_sleep",
@@ -97,7 +97,7 @@ export const DEMO_FLAME_BLOCKS = [
     level: 3,
     xStart: 310 / 1130,
     width: 187 / 1130,
-    color: "#F59E0B",
+    color: "#F5B85B",
   },
 ];
 
@@ -129,7 +129,7 @@ function FlameScene({ search, selectedId, onHover, onSelect, controlsRef }) {
   return (
     <>
       <group ref={groupRef}>
-        <gridHelper args={[8.5, 14, "#0E7490", "#1E293B"]} position={[0, -1.12, 0]} />
+        <gridHelper args={[8.5, 14, "#24344D", "#152136"]} position={[0, -1.12, 0]} />
         {blocks.map((block) => {
           const isHovered = hoveredId === block.id;
           const isSelected = selectedId === block.id;
@@ -231,52 +231,52 @@ export default function FlameGraph3D({ inView = true, canRender3D = true }) {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0D1526] p-4 shadow-2xl shadow-black/50">
+    <div className="rounded-2xl border border-white/[0.07] bg-[#111C2D] p-4 shadow-2xl shadow-black/50">
       {/* Top Toolbar */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-white">
+          <span className="text-xs font-semibold text-[#E5ECF5]">
             Interactive 3D Flame Graph
           </span>
-          <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-300">
+          <span className="rounded-md border border-[#648CFF]/25 bg-[#648CFF]/10 px-2 py-0.5 text-[10px] font-medium text-[#648CFF]">
             Demonstration Profile (Collected Samples)
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#8E9FB8]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search function..."
               aria-label="Search flame graph function"
-              className="w-40 rounded-lg border border-slate-700 bg-[#060B14] py-1.5 pl-8 pr-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-500 focus:outline-none sm:w-48"
+              className="w-40 rounded-lg border border-white/[0.08] bg-[#080D18] py-1.5 pl-8 pr-2.5 text-xs text-[#E5ECF5] placeholder-[#6F829E] focus:border-[#648CFF] focus:outline-none sm:w-48"
             />
           </div>
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#060B14] px-2.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/50 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1.5 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#243650]"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-cyan-400" />
+            <RotateCcw className="h-3.5 w-3.5 text-[#45D6C5]" />
             Reset
           </button>
         </div>
       </div>
 
       {/* 3D Canvas or 2D Fallback */}
-      <div className="relative h-64 w-full overflow-hidden rounded-xl border border-slate-800 bg-[#060B14] sm:h-72">
+      <div className="relative h-64 w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B1221] sm:h-72">
         {canRender3D ? (
           <Canvas
             frameloop={inView ? "always" : "never"}
             dpr={[1, 1.75]}
             camera={{ position: [0.4, 1.35, 5.9], fov: 44 }}
           >
-            <ambientLight intensity={0.7} />
-            <pointLight position={[5, 6, 5]} intensity={1.3} color="#22D3EE" />
-            <pointLight position={[-5, 3, -3]} intensity={0.7} color="#14B8A6" />
+            <ambientLight intensity={0.75} />
+            <pointLight position={[5, 6, 5]} intensity={1.2} color="#648CFF" />
+            <pointLight position={[-5, 3, -3]} intensity={0.7} color="#A78BFA" />
             <FlameScene
               search={search}
               selectedId={selected?.id}
@@ -297,35 +297,35 @@ export default function FlameGraph3D({ inView = true, canRender3D = true }) {
           </div>
         )}
 
-        <div className="pointer-events-none absolute bottom-2.5 left-3 rounded-md border border-slate-800 bg-[#080E1A]/90 px-2.5 py-1 text-[10px] text-slate-400">
+        <div className="pointer-events-none absolute bottom-2.5 left-3 rounded-md border border-white/[0.07] bg-[#111C2D]/90 px-2.5 py-1 text-[10px] text-[#8E9FB8]">
           Width = sample weight · Height = stack depth · Drag to rotate, scroll to zoom
         </div>
       </div>
 
       {/* Selected / Hovered Frame Details */}
       {active && (
-        <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-[#080E1A] px-4 py-2.5 text-xs sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-white/[0.07] bg-[#1D2B40]/60 px-4 py-2.5 text-xs sm:grid-cols-4">
           <div>
-            <span className="block text-[10px] text-slate-400">Function</span>
-            <span className="font-mono font-semibold text-cyan-300">
+            <span className="block text-[10px] text-[#8E9FB8]">Function</span>
+            <span className="font-mono font-semibold text-[#648CFF]">
               {active.name}
             </span>
           </div>
           <div>
-            <span className="block text-[10px] text-slate-400">Source</span>
-            <span className="font-mono text-slate-200">
+            <span className="block text-[10px] text-[#8E9FB8]">Source</span>
+            <span className="font-mono text-[#E5ECF5]">
               {active.file}:{active.line}
             </span>
           </div>
           <div>
-            <span className="block text-[10px] text-slate-400">Sample Weight</span>
-            <span className="font-mono text-white">
+            <span className="block text-[10px] text-[#8E9FB8]">Sample Weight</span>
+            <span className="font-mono text-[#E5ECF5]">
               {active.samples} / {TOTAL_SAMPLES}
             </span>
           </div>
           <div>
-            <span className="block text-[10px] text-slate-400">Share of Total</span>
-            <span className="font-mono font-semibold text-emerald-400">
+            <span className="block text-[10px] text-[#8E9FB8]">Share of Total</span>
+            <span className="font-mono font-semibold text-[#45D6C5]">
               {pct}% (Depth {active.level})
             </span>
           </div>
