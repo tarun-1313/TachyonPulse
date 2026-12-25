@@ -20,7 +20,7 @@ function BenchmarkBarsScene({ onHoverBar }) {
 
   return (
     <group ref={groupRef}>
-      <gridHelper args={[7.5, 10, "#0E7490", "#1E293B"]} position={[0, -1.1, 0]} />
+      <gridHelper args={[7.5, 10, "#24344D", "#152136"]} position={[0, -1.1, 0]} />
 
       {BENCHMARK_PAIRS.map((item, idx) => {
         const xBase = -2.25 + idx * 1.5;
@@ -70,10 +70,10 @@ function BenchmarkBarsScene({ onHoverBar }) {
             >
               <boxGeometry args={[0.36, hAtt, 0.48]} />
               <meshStandardMaterial
-                color="#06B6D4"
-                emissive="#0891B2"
-                emissiveIntensity={0.65}
-                roughness={0.2}
+                color="#45D6C5"
+                emissive="#25998B"
+                emissiveIntensity={0.42}
+                roughness={0.22}
               />
             </mesh>
           </group>
@@ -109,16 +109,16 @@ export default function Benchmark3DChart({ inView = true }) {
   const [hoverInfo, setHoverInfo] = useState(null);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-[#080E1A]">
+    <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B1221]">
       <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center justify-between text-[11px]">
         <div>
-          <span className="font-semibold text-white">3D Overhead Benchmark</span>
-          <span className="ml-2 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-300">
+          <span className="font-semibold text-[#E5ECF5]">3D Overhead Benchmark</span>
+          <span className="ml-2 rounded border border-[#45D6C5]/25 bg-[#45D6C5]/10 px-1.5 py-0.5 text-[9px] text-[#45D6C5]">
             Demo &lt;2%
           </span>
         </div>
-        <span className="font-mono text-cyan-300">
-          {hoverInfo || "Slate: Baseline · Cyan: Attached"}
+        <span className="font-mono text-[#45D6C5]">
+          {hoverInfo || "Slate: Baseline · Mint: Attached"}
         </span>
       </div>
 
@@ -128,7 +128,7 @@ export default function Benchmark3DChart({ inView = true }) {
         camera={{ position: [0.8, 1.6, 5.2], fov: 42 }}
       >
         <ambientLight intensity={0.7} />
-        <pointLight position={[4, 5, 4]} intensity={1.3} color="#22D3EE" />
+        <pointLight position={[4, 5, 4]} intensity={1.2} color="#45D6C5" />
         <BenchmarkBarsScene onHoverBar={setHoverInfo} />
         <OrbitControls enableZoom={false} enablePan={false} maxPolarAngle={Math.PI / 2.05} />
       </Canvas>
