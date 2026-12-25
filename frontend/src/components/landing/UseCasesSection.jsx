@@ -8,7 +8,6 @@ import {
   Wrench,
 } from "lucide-react";
 import {
-  InteractiveGlowCard,
   Reveal,
   StaggerContainer,
   StaggerItem,
@@ -57,39 +56,41 @@ export default function UseCasesSection() {
   return (
     <section
       id="solutions"
-      className="border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0C1424] to-[#080D18] py-20"
+      className="border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0C1424] to-[#080D18] py-24"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <span className="inline-block rounded-full border border-[#A78BFA]/20 bg-[#A78BFA]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A78BFA]">
-            Use Cases
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+        {/* Left: Editorial Narrative */}
+        <Reveal className="lg:col-span-5">
+          <span className="inline-block rounded-full border border-[#A78BFA]/25 bg-[#A78BFA]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A78BFA]">
+            Solutions
           </span>
           <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#E5ECF5] sm:text-4xl">
             Built for Applications That Cannot Afford Blind Spots.
           </h2>
-          <p className="mt-3 text-sm text-[#8E9FB8] sm:text-base">
+          <p className="mt-4 text-sm leading-relaxed text-[#8E9FB8] sm:text-base">
             Practical observability for production websites and local Python
-            workloads alike.
+            workloads alike — combining external synthetic checks with internal
+            process diagnostics.
           </p>
         </Reveal>
 
-        <StaggerContainer className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Right: Clean Interactive Editorial Index */}
+        <StaggerContainer className="divide-y divide-white/[0.07] border-t border-b border-white/[0.07] lg:col-span-7">
           {USE_CASES.map(({ title, description, icon: Icon }) => (
             <StaggerItem key={title}>
-              <InteractiveGlowCard
-                className="h-full p-6"
-                glowColor="rgba(167, 139, 250, 0.12)"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#A78BFA]/25 bg-[#A78BFA]/10 text-[#A78BFA] transition-transform duration-300 group-hover:scale-110 group-hover:border-teal-400/50">
+              <div className="group flex items-start gap-4 py-5 transition-colors hover:bg-[#111C2D]/60 sm:px-4">
+                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#111C2D] text-[#A78BFA] transition-colors group-hover:border-[#45D6C5]/40 group-hover:text-[#45D6C5]">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-base font-semibold text-[#E5ECF5] transition-colors group-hover:text-[#C4B5FD]">
-                  {title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#8E9FB8]">
-                  {description}
-                </p>
-              </InteractiveGlowCard>
+                <div>
+                  <h3 className="text-base font-semibold text-[#E5ECF5] transition-colors group-hover:text-[#45D6C5]">
+                    {title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[#8E9FB8]">
+                    {description}
+                  </p>
+                </div>
+              </div>
             </StaggerItem>
           ))}
         </StaggerContainer>
