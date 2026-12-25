@@ -78,7 +78,7 @@ export function StaggerItem({ children, className = "" }) {
 export function InteractiveGlowCard({
   children,
   className = "",
-  glowColor = "rgba(6, 182, 212, 0.14)",
+  glowColor = "rgba(100, 140, 255, 0.12)",
   tilt = true,
 }) {
   const cardRef = useRef(null);
@@ -136,7 +136,7 @@ export function InteractiveGlowCard({
       }
       whileHover={{ y: -4 }}
       transition={{ duration: 0.2, ease: MOTION_EASE }}
-      className={`group relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1526] transition-colors duration-300 hover:border-cyan-500/45 hover:shadow-xl hover:shadow-cyan-950/30 focus-within:ring-2 focus-within:ring-cyan-500/50 ${className}`}
+      className={`group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111C2D] transition-colors duration-300 hover:border-white/[0.15] hover:bg-[#142136] hover:shadow-xl hover:shadow-black/40 focus-within:ring-2 focus-within:ring-[#648CFF]/50 ${className}`}
     >
       {/* Pointer-tracking radial spotlight */}
       <div
@@ -150,7 +150,7 @@ export function InteractiveGlowCard({
       {/* Top hairline gradient highlight on hover */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#648CFF]/45 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
       />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>
