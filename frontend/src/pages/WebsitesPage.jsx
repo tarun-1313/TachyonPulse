@@ -172,13 +172,13 @@ export default function WebsitesPage({ searchQuery = "" }) {
   return (
     <div className="space-y-6">
       {/* Local Monitoring Agent Status Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-[#0D1526] p-4 shadow-lg shadow-black/20 lg:flex-row lg:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#111C2D] p-4 shadow-lg shadow-black/20 lg:flex-row lg:items-center">
         <div className="flex items-start gap-3">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
               connectedAgents > 0
-                ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
-                : "border border-amber-500/30 bg-amber-500/15 text-amber-400"
+                ? "border border-[#45D6C5]/25 bg-emerald-500/15 text-[#45D6C5]"
+                : "border border-[#F5B85B]/25 bg-amber-500/15 text-[#F5B85B]"
             }`}
           >
             {connectedAgents > 0 ? (
@@ -189,7 +189,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-[#E5ECF5]">
                 Local Monitoring Agent
               </h3>
               <StatusBadge
@@ -202,9 +202,9 @@ export default function WebsitesPage({ searchQuery = "" }) {
               />
             </div>
             {connectedAgents > 0 && primaryAgent ? (
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[#8E9FB8]">
                 Active agent{" "}
-                <span className="font-mono font-medium text-cyan-300">
+                <span className="font-mono font-medium text-[#648CFF]">
                   {primaryAgent.name}
                 </span>{" "}
                 ({primaryAgent.hostname || "localhost"}) &middot; Last
@@ -215,10 +215,10 @@ export default function WebsitesPage({ searchQuery = "" }) {
                 .
               </p>
             ) : (
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-[#8E9FB8]">
                 Start the local agent on your machine to check Localhost and
                 Local Network targets.{" "}
-                <span className="font-medium text-slate-200">
+                <span className="font-medium text-[#E5ECF5]">
                   Local Agent Offline
                 </span>{" "}
                 is distinct from target application failures.
@@ -228,24 +228,24 @@ export default function WebsitesPage({ searchQuery = "" }) {
         </div>
 
         {connectedAgents === 0 && (
-          <div className="flex shrink-0 items-center gap-2 rounded-[10px] border border-slate-800 bg-[#080E1A] px-3 py-2">
-            <Terminal className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
-            <code className="whitespace-nowrap font-mono text-xs text-slate-200">
+          <div className="flex shrink-0 items-center gap-2 rounded-[10px] border border-white/[0.07] bg-[#0B1221] px-3 py-2">
+            <Terminal className="h-3.5 w-3.5 shrink-0 text-[#45D6C5]" />
+            <code className="whitespace-nowrap font-mono text-xs text-[#E5ECF5]">
               {AGENT_RUN_COMMAND}
             </code>
             <button
               type="button"
               onClick={handleCopyAgentCommand}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-500/40"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-white/[0.1] bg-slate-900 px-2 py-1 text-[11px] font-medium text-[#E5ECF5] transition-colors hover:border-cyan-500/40"
             >
               {copiedCmd ? (
                 <>
-                  <Check className="h-3 w-3 text-emerald-400" />
+                  <Check className="h-3 w-3 text-[#45D6C5]" />
                   Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-3 w-3 text-slate-400" />
+                  <Copy className="h-3 w-3 text-[#8E9FB8]" />
                   Copy
                 </>
               )}
@@ -255,12 +255,12 @@ export default function WebsitesPage({ searchQuery = "" }) {
       </div>
 
       {/* Header & Actions */}
-      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-base font-semibold text-white">
+          <h2 className="text-base font-semibold text-[#E5ECF5]">
             Monitoring Targets (Public &amp; Local)
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-[#8E9FB8]">
             Public websites are checked directly by the backend with SSRF
             protection. Localhost &amp; LAN targets are checked by the
             authenticated local agent.
@@ -271,15 +271,15 @@ export default function WebsitesPage({ searchQuery = "" }) {
           <button
             type="button"
             onClick={loadData}
-            className="inline-flex items-center gap-1.5 rounded-[10px] border border-slate-700 bg-[#080E1A] px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#1D2B40]"
           >
-            <RefreshCw className="h-3.5 w-3.5 text-cyan-400" />
+            <RefreshCw className="h-3.5 w-3.5 text-[#45D6C5]" />
             Refresh
           </button>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-[10px] bg-gradient-to-r from-cyan-500 to-teal-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-sm transition-colors hover:from-cyan-400 hover:to-teal-400"
+            className="inline-flex items-center gap-2 rounded-[10px] bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] shadow-sm transition-colors hover:bg-[#5DE0D1]"
           >
             <Plus className="h-4 w-4" />
             Add Website
@@ -288,16 +288,16 @@ export default function WebsitesPage({ searchQuery = "" }) {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-300">
+        <div className="rounded-xl border border-[#F16D83]/25 bg-[#F16D83]/10 p-4 text-xs text-[#F16D83]">
           {error}
         </div>
       )}
 
       {/* Unified Targets Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0D1526] shadow-lg shadow-black/20">
+      <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#111C2D] shadow-lg shadow-black/20">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-800 bg-[#080E1A] text-xs uppercase tracking-wider text-slate-400">
+            <thead className="border-b border-white/[0.07] bg-[#0B1221] text-xs uppercase tracking-wider text-[#8E9FB8]">
               <tr>
                 <th className="px-5 py-3.5 font-semibold">Target</th>
                 <th className="px-5 py-3.5 font-semibold">Type</th>
@@ -310,12 +310,12 @@ export default function WebsitesPage({ searchQuery = "" }) {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-white/[0.06]">
               {loading ? (
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-5 py-12 text-center text-sm text-slate-400"
+                    className="px-5 py-12 text-center text-sm text-[#8E9FB8]"
                   >
                     Loading monitoring targets...
                   </td>
@@ -324,7 +324,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-5 py-12 text-center text-sm text-slate-400"
+                    className="px-5 py-12 text-center text-sm text-[#8E9FB8]"
                   >
                     {normalizedQuery
                       ? `No targets match "${searchQuery}".`
@@ -341,28 +341,28 @@ export default function WebsitesPage({ searchQuery = "" }) {
                   return (
                     <tr
                       key={site.id}
-                      className="transition-colors duration-150 hover:bg-slate-800/40"
+                      className="transition-colors duration-150 hover:bg-[#1D2B40]/50"
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#45D6C5]/25 bg-[#45D6C5]/10 text-[#45D6C5]">
                             <TypeIcon className="h-4 w-4" />
                           </div>
                           <div>
-                            <p className="font-medium text-white">
+                            <p className="font-medium text-[#E5ECF5]">
                               {site.name}
                             </p>
                             <a
                               href={site.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-cyan-400 hover:underline"
+                              className="inline-flex items-center gap-1 text-xs text-[#45D6C5] hover:underline"
                             >
                               <span>{site.url}</span>
                               <ExternalLink className="h-3 w-3" />
                             </a>
                             {site.last_error && (
-                              <p className="mt-0.5 text-[11px] text-rose-400">
+                              <p className="mt-0.5 text-[11px] text-[#F16D83]">
                                 {site.last_error}
                               </p>
                             )}
@@ -377,7 +377,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
                             }
                             variant={isLocal ? "info" : "neutral"}
                           />
-                          <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                          <div className="flex items-center gap-1 text-[11px] text-[#8E9FB8]">
                             <Clock className="h-3 w-3" />
                             {formatInterval(site.interval_seconds)}
                           </div>
@@ -389,25 +389,25 @@ export default function WebsitesPage({ searchQuery = "" }) {
                           variant={badge.variant}
                         />
                       </td>
-                      <td className="px-5 py-4 text-xs text-slate-200">
+                      <td className="px-5 py-4 text-xs text-[#E5ECF5]">
                         <div>
                           <span className="font-mono font-medium">
-                            {site.last_status_code ?? "—"}
+                            {site.last_status_code ?? "â€”"}
                           </span>
-                          <span className="mx-1.5 text-slate-500">&middot;</span>
+                          <span className="mx-1.5 text-[#6F829E]">&middot;</span>
                           <span className="font-mono">
                             {site.last_response_time_ms != null
                               ? `${site.last_response_time_ms} ms`
-                              : "—"}
+                              : "â€”"}
                           </span>
                         </div>
                       </td>
-                      <td className="px-5 py-4 text-xs font-medium text-slate-200">
+                      <td className="px-5 py-4 text-xs font-medium text-[#E5ECF5]">
                         {site.availability_percent != null
                           ? `${site.availability_percent}% (${site.total_checks})`
-                          : "—"}
+                          : "â€”"}
                       </td>
-                      <td className="px-5 py-4 text-xs text-slate-400">
+                      <td className="px-5 py-4 text-xs text-[#8E9FB8]">
                         {site.last_checked_at
                           ? new Date(site.last_checked_at).toLocaleString()
                           : "Never"}
@@ -420,7 +420,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
                               onClick={() => handleCheckNow(site.id)}
                               disabled={checkingId === site.id}
                               title="Run HTTP check now"
-                              className="rounded-lg p-1.5 text-cyan-400 transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
+                              className="rounded-lg p-1.5 text-[#45D6C5] transition-colors hover:bg-cyan-500/15 disabled:opacity-50"
                             >
                               <Play className="h-4 w-4" />
                             </button>
@@ -429,7 +429,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
                             type="button"
                             onClick={() => handleOpenHistory(site)}
                             title="View check history"
-                            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+                            className="rounded-lg p-1.5 text-[#8E9FB8] transition-colors hover:bg-[#1D2B40] hover:text-[#E5ECF5]"
                           >
                             <History className="h-4 w-4" />
                           </button>
@@ -437,7 +437,7 @@ export default function WebsitesPage({ searchQuery = "" }) {
                             type="button"
                             onClick={() => handleDeleteWebsite(site.id)}
                             title="Delete target"
-                            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-500/15 hover:text-rose-400"
+                            className="rounded-lg p-1.5 text-[#8E9FB8] transition-colors hover:bg-rose-500/15 hover:text-[#F16D83]"
                             aria-label={`Remove ${site.name}`}
                           >
                             <Trash2 className="h-4 w-4" />
@@ -460,18 +460,18 @@ export default function WebsitesPage({ searchQuery = "" }) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-2xl rounded-xl border border-slate-800 bg-[#0D1526] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="w-full max-w-2xl rounded-xl border border-white/[0.07] bg-[#111C2D] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
               <div>
-                <h3 className="text-base font-semibold text-white">
-                  Check History — {historyTarget.name}
+                <h3 className="text-base font-semibold text-[#E5ECF5]">
+                  Check History â€” {historyTarget.name}
                 </h3>
-                <p className="text-xs text-slate-400">{historyTarget.url}</p>
+                <p className="text-xs text-[#8E9FB8]">{historyTarget.url}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setHistoryTarget(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1 text-[#8E9FB8] hover:bg-[#1D2B40] hover:text-[#E5ECF5]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -479,16 +479,16 @@ export default function WebsitesPage({ searchQuery = "" }) {
 
             <div className="mt-4 max-h-80 overflow-y-auto">
               {historyLoading ? (
-                <p className="py-8 text-center text-xs text-slate-400">
+                <p className="py-8 text-center text-xs text-[#8E9FB8]">
                   Loading history...
                 </p>
               ) : historyRows.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-400">
+                <p className="py-8 text-center text-xs text-[#8E9FB8]">
                   No check history recorded yet.
                 </p>
               ) : (
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-slate-800 text-slate-400">
+                  <thead className="border-b border-white/[0.07] text-[#8E9FB8]">
                     <tr>
                       <th className="py-2 font-semibold">Timestamp</th>
                       <th className="py-2 font-semibold">Result</th>
@@ -497,10 +497,10 @@ export default function WebsitesPage({ searchQuery = "" }) {
                       <th className="py-2 font-semibold">Source</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/80">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {historyRows.map((row) => (
                       <tr key={row.id}>
-                        <td className="py-2.5 text-slate-400">
+                        <td className="py-2.5 text-[#8E9FB8]">
                           {new Date(row.checked_at).toLocaleString()}
                         </td>
                         <td className="py-2.5">
@@ -509,15 +509,15 @@ export default function WebsitesPage({ searchQuery = "" }) {
                             variant={row.is_online ? "success" : "error"}
                           />
                         </td>
-                        <td className="py-2.5 font-mono text-slate-200">
-                          {row.status_code ?? "—"}
+                        <td className="py-2.5 font-mono text-[#E5ECF5]">
+                          {row.status_code ?? "â€”"}
                         </td>
-                        <td className="py-2.5 font-mono text-slate-200">
+                        <td className="py-2.5 font-mono text-[#E5ECF5]">
                           {row.response_time_ms != null
                             ? `${row.response_time_ms} ms`
-                            : "—"}
+                            : "â€”"}
                         </td>
-                        <td className="py-2.5 text-slate-400">
+                        <td className="py-2.5 text-[#8E9FB8]">
                           {row.checked_by}
                         </td>
                       </tr>
