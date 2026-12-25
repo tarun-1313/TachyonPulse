@@ -17,6 +17,19 @@ export default {
         ],
       },
       colors: {
+        aurora: {
+          bg: "#080D18",
+          card: "#111C2D",
+          elevated: "#1D2B40",
+          border: "#23334B",
+          mint: "#45D6C5",
+          blue: "#648CFF",
+          violet: "#A78BFA",
+          warning: "#F5B85B",
+          critical: "#F16D83",
+          text: "#E5ECF5",
+          muted: "#8E9FB8",
+        },
         arctic: {
           bg: "#F4F7F8",
           surface: "#FFFFFF",
