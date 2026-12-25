@@ -8,8 +8,8 @@
   }
 
   body {
-    background-color: #060B14;
-    color: #F1F5F9;
+    background-color: #080D18;
+    color: #E5ECF5;
     font-family: "Inter", "Manrope", ui-sans-serif, system-ui, -apple-system,
       BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
@@ -76,31 +76,31 @@
   }
 }
 
-/* Subtle dark scrollbar matching landing page */
+/* Subtle dark scrollbar matching Midnight Aurora */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #060B14;
+  background: #080D18;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E293B;
+  background: #1D2B40;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #2C3F5E;
 }
 
 /* Creative Flame Graph Canvas & Frame Styling */
 .tp-flame-canvas {
-  background-color: #080E1A;
-  background-image: radial-gradient(#1E293B 1px, transparent 1px);
+  background-color: #0E1726;
+  background-image: radial-gradient(#1D2B40 1px, transparent 1px);
   background-size: 16px 16px;
 }
 
 .tp-flame-canvas .d3-flame-graph rect {
-  stroke: rgba(6, 11, 20, 0.75);
+  stroke: rgba(8, 13, 24, 0.78);
   stroke-width: 1px;
   rx: 4px;
   ry: 4px;
