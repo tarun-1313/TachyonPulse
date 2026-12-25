@@ -52,17 +52,17 @@ function CpuSurfaceScene({ onHoverPoint }) {
   return (
     <group ref={groupRef}>
       {/* Grid Floor */}
-      <gridHelper args={[8, 12, "#0E7490", "#1E293B"]} position={[0, -1.12, 0]} />
+      <gridHelper args={[8, 12, "#24344D", "#152136"]} position={[0, -1.12, 0]} />
 
-      {/* Glowing Cyan Extruded Area */}
+      {/* Aurora Blue Extruded Area */}
       <mesh geometry={areaGeo}>
         <meshStandardMaterial
-          color="#06B6D4"
-          emissive="#0891B2"
-          emissiveIntensity={0.45}
+          color="#648CFF"
+          emissive="#3B5CCC"
+          emissiveIntensity={0.32}
           transparent
           opacity={0.78}
-          roughness={0.25}
+          roughness={0.28}
           metalness={0.2}
         />
       </mesh>
@@ -87,9 +87,9 @@ function CpuSurfaceScene({ onHoverPoint }) {
           >
             <sphereGeometry args={[0.1, 16, 16]} />
             <meshStandardMaterial
-              color={isHovered ? "#FDE047" : "#67E8F9"}
-              emissive={isHovered ? "#FACC15" : "#22D3EE"}
-              emissiveIntensity={0.9}
+              color={isHovered ? "#45D6C5" : "#93B1FF"}
+              emissive={isHovered ? "#45D6C5" : "#648CFF"}
+              emissiveIntensity={0.75}
             />
           </mesh>
         );
@@ -137,15 +137,15 @@ export default function Cpu3DGraph({ inView = true }) {
   const [hovered, setHovered] = useState(null);
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-xl border border-slate-800 bg-[#080E1A]">
+    <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B1221]">
       <div className="pointer-events-none absolute left-3 right-3 top-2.5 z-10 flex items-center justify-between text-[11px]">
         <div>
-          <span className="font-semibold text-white">3D CPU Utilization</span>
-          <span className="ml-2 rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[9px] text-cyan-300">
+          <span className="font-semibold text-[#E5ECF5]">3D CPU Utilization</span>
+          <span className="ml-2 rounded border border-[#648CFF]/25 bg-[#648CFF]/10 px-1.5 py-0.5 text-[9px] text-[#648CFF]">
             Demo Data
           </span>
         </div>
-        <span className="font-mono text-cyan-300">
+        <span className="font-mono text-[#648CFF]">
           {hovered ? `${hovered.time} · ${hovered.cpu}% CPU` : "Drag to orbit · Hover nodes"}
         </span>
       </div>
@@ -155,9 +155,9 @@ export default function Cpu3DGraph({ inView = true }) {
         dpr={[1, 1.75]}
         camera={{ position: [0.6, 1.4, 5.4], fov: 42 }}
       >
-        <ambientLight intensity={0.65} />
-        <pointLight position={[4, 5, 4]} intensity={1.3} color="#22D3EE" />
-        <pointLight position={[-4, 2, -2]} intensity={0.6} color="#14B8A6" />
+        <ambientLight intensity={0.7} />
+        <pointLight position={[4, 5, 4]} intensity={1.2} color="#648CFF" />
+        <pointLight position={[-4, 2, -2]} intensity={0.6} color="#45D6C5" />
         <CpuSurfaceScene onHoverPoint={setHovered} />
         <OrbitControls enableZoom={false} enablePan={false} maxPolarAngle={Math.PI / 2.05} />
       </Canvas>
