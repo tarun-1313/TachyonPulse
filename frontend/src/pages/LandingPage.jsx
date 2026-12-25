@@ -17,7 +17,7 @@ import WorkflowSection from "../components/landing/WorkflowSection";
 export default function LandingPage() {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen overflow-x-clip bg-[#060B14] text-slate-100">
+      <div className="relative min-h-screen overflow-x-clip bg-[#080D18] text-[#E5ECF5]">
         <AmbientBackground />
         <Navbar />
         <main className="relative z-10">
