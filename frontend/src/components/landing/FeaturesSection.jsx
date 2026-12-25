@@ -57,17 +57,17 @@ export default function FeaturesSection() {
   return (
     <section
       id="features"
-      className="relative border-b border-slate-800/70 bg-[#060B14] py-20"
+      className="relative border-b border-white/[0.06] bg-[#080D18] py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <span className="inline-block rounded-full border border-cyan-500/25 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+          <span className="inline-block rounded-full border border-[#648CFF]/20 bg-[#648CFF]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#648CFF]">
             Core Capabilities
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#E5ECF5] sm:text-4xl">
             Powerful Observability. Deeper Application Insights.
           </h2>
-          <p className="mt-3 text-sm text-slate-400 sm:text-base">
+          <p className="mt-3 text-sm text-[#8E9FB8] sm:text-base">
             Six core capabilities built to connect external uptime signals with
             internal Python execution.
           </p>
@@ -77,13 +77,13 @@ export default function FeaturesSection() {
           {FEATURES.map(({ title, description, icon: Icon }) => (
             <StaggerItem key={title}>
               <InteractiveGlowCard className="h-full p-6">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 transition-transform duration-300 group-hover:scale-110 group-hover:border-cyan-400/50 group-hover:bg-cyan-500/20">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#648CFF]/25 bg-[#648CFF]/10 text-[#45D6C5] transition-transform duration-300 group-hover:scale-110 group-hover:border-cyan-400/50 group-hover:bg-[#648CFF]/15">
                   <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-4 text-base font-semibold text-white transition-colors group-hover:text-cyan-200">
+                <h3 className="mt-4 text-base font-semibold text-[#E5ECF5] transition-colors group-hover:text-[#93B1FF]">
                   {title}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                <p className="mt-2 text-sm leading-relaxed text-[#8E9FB8]">
                   {description}
                 </p>
               </InteractiveGlowCard>
