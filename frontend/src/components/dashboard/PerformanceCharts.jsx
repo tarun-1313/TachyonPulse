@@ -14,28 +14,28 @@ import {
 } from "recharts";
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#0D1526",
-  border: "1px solid #1E293B",
+  backgroundColor: "#1D2B40",
+  border: "1px solid rgba(255, 255, 255, 0.1)",
   borderRadius: "10px",
-  color: "#F8FAFC",
+  color: "#E5ECF5",
   fontSize: "12px",
-  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.5)",
+  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.55)",
 };
 
 function EmptyChartState({ message = "No data available yet." }) {
   return (
-    <div className="flex h-60 items-center justify-center rounded-[10px] border border-dashed border-slate-800 bg-[#080E1A] p-4 text-center">
-      <p className="text-xs font-medium text-slate-400">{message}</p>
+    <div className="flex h-60 items-center justify-center rounded-[10px] border border-dashed border-white/[0.08] bg-[#0B1221] p-4 text-center">
+      <p className="text-xs font-medium text-[#8E9FB8]">{message}</p>
     </div>
   );
 }
 
 function ChartCard({ title, subtitle, children }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0D1526] p-5 shadow-lg shadow-black/20">
+    <div className="rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20">
       <div className="mb-4">
-        <h3 className="text-sm font-semibold text-white">{title}</h3>
-        <p className="text-xs text-slate-400">{subtitle}</p>
+        <h3 className="text-sm font-semibold text-[#E5ECF5]">{title}</h3>
+        <p className="text-xs text-[#8E9FB8]">{subtitle}</p>
       </div>
       {children}
     </div>
@@ -81,10 +81,10 @@ export function WebsitePerformanceCharts({
                 <Line
                   type="monotone"
                   dataKey="ms"
-                  stroke="#06B6D4"
+                  stroke="#648CFF"
                   strokeWidth={2.5}
-                  dot={{ r: 3.5, fill: "#22D3EE", strokeWidth: 0 }}
-                  activeDot={{ r: 5, fill: "#22D3EE" }}
+                  dot={{ r: 3.5, fill: "#648CFF", strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: "#93B1FF" }}
                   name="Latency (ms)"
                 />
               </LineChart>
@@ -129,7 +129,7 @@ export function WebsitePerformanceCharts({
                 />
                 <Bar
                   dataKey="uptime"
-                  fill="#10B981"
+                  fill="#45D6C5"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={36}
                   name="Uptime (%)"
@@ -189,8 +189,8 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
                 <Area
                   type="monotone"
                   dataKey="cpu"
-                  stroke="#22D3EE"
-                  fill="#22D3EE"
+                  stroke="#648CFF"
+                  fill="#648CFF"
                   fillOpacity={0.18}
                   strokeWidth={2}
                   name="CPU (%)"
@@ -234,8 +234,8 @@ export function ProfilerPerformanceCharts({ agentMetrics = [] }) {
                 <Area
                   type="monotone"
                   dataKey="mb"
-                  stroke="#14B8A6"
-                  fill="#14B8A6"
+                  stroke="#A78BFA"
+                  fill="#A78BFA"
                   fillOpacity={0.18}
                   strokeWidth={2}
                   name="Memory (MB)"
