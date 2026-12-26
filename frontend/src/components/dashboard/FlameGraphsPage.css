@@ -349,4 +349,61 @@
 
 .flame-page button:hover {
   background: #6d28d9;
+}/* Flame Graph Advanced UI Improvements */
+
+.flame-page {
+  min-height: 100vh;
+  transition: all 0.3s ease;
+}
+
+.flame-page h1 {
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.flame-page button {
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.flame-page button:hover {
+  transform: translateY(-2px);
+}
+
+.flame-page .profile-card {
+  background: #1f2937;
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.flame-page .profile-card:hover {
+  border-color: #f97316;
+  box-shadow: 0 5px 20px rgba(249, 115, 22, 0.15);
+}
+
+.flame-page .status-online {
+  color: #22c55e;
+  font-weight: bold;
+}
+
+.flame-page .status-error {
+  color: #ef4444;
+  font-weight: bold;
+}
+
+@media (max-width: 768px) {
+  .flame-page {
+    padding: 15px;
+    margin: 10px;
+  }
+
+  .flame-page h1 {
+    font-size: 23px;
+  }
+
+  .flame-page .profile-card {
+    padding: 14px;
+  }
 }
