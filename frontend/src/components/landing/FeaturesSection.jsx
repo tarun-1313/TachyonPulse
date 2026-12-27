@@ -14,14 +14,16 @@ import {
   StaggerContainer,
   StaggerItem,
 } from "./MotionPrimitives";
+import { CyberNetworkCanvas } from "./CyberBackground";
 
 export default function FeaturesSection() {
   return (
     <section
       id="features"
-      className="relative border-b border-white/[0.06] bg-[#080D18] py-24"
+      className="relative overflow-hidden border-b border-white/[0.06] bg-[#080D18] py-24"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <CyberNetworkCanvas density="low" className="opacity-60" />
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="max-w-2xl">
           <span className="inline-block rounded-full border border-[#648CFF]/25 bg-[#648CFF]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#648CFF]">
             Observability Modules
