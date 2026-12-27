@@ -2,6 +2,7 @@ import React, { lazy, useRef } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Cpu, Flame, Globe } from "lucide-react";
 import { MOTION_EASE, Reveal } from "./MotionPrimitives";
+import { RadarRingsBackground } from "./CyberBackground";
 import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
 import {
   Benchmark2DFallback,
@@ -29,9 +30,10 @@ export default function DashboardShowcase() {
   return (
     <section
       id="showcase"
-      className="relative border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0C1424] to-[#080D18] py-20"
+      className="relative overflow-hidden border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0C1424] to-[#080D18] py-20"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <RadarRingsBackground />
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <span className="inline-block rounded-full border border-[#648CFF]/20 bg-[#648CFF]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#648CFF]">
             3D Observability Command Center
