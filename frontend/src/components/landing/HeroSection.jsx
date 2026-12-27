@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { Activity, AlertTriangle, ArrowRight, CheckCircle2, Cpu, Globe } from "lucide-react";
 import { MOTION_EASE } from "./MotionPrimitives";
+import { CyberNetworkCanvas } from "./CyberBackground";
 import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
 
 const HeroParticleField3D = lazy(() => import("./HeroParticleField3D"));
@@ -49,8 +50,9 @@ export default function HeroSection() {
       onMouseLeave={handleMouseLeave}
       className="relative overflow-hidden border-b border-white/[0.06] bg-[#080D18] py-20 sm:py-28 lg:py-32"
     >
-      {/* 3D Particle Network Background */}
-      <div className="pointer-events-none absolute inset-0 z-0 opacity-75">
+      {/* 3D Particle Network + SOC Animated Mesh Background */}
+      <div className="pointer-events-none absolute inset-0 z-0 opacity-80">
+        <CyberNetworkCanvas density="high" />
         <Canvas3DWrapper heightClass="h-full" fallback={null}>
           {({ inView, tier }) => (
             <HeroParticleField3D inView={inView} tier={tier} />
