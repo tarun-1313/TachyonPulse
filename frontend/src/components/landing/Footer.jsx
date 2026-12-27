@@ -1,14 +1,16 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { FooterCyberWave } from "./CyberBackground";
 
 export default function Footer() {
   return (
-    <footer className="relative bg-[#080D18] py-12 text-[#8E9FB8]">
+    <footer className="relative overflow-hidden bg-[#080D18] py-12 text-[#8E9FB8]">
+      <FooterCyberWave />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#648CFF]/35 to-transparent"
       />
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div className="sm:col-span-2">
           <Link to="/" className="group inline-flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#648CFF]/25 bg-[#648CFF]/10 transition-colors group-hover:border-cyan-400/50">
