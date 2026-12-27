@@ -6,6 +6,7 @@ import {
   StaggerContainer,
   StaggerItem,
 } from "./MotionPrimitives";
+import { TechnicalScanBackground } from "./CyberBackground";
 import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
 import { FlameGraph2DFallback } from "./charts3d/Fallbacks2D";
 
@@ -15,9 +16,10 @@ export default function PythonProfilingSection() {
   return (
     <section
       id="python-profiling"
-      className="border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0B1221] to-[#080D18] py-20"
+      className="relative overflow-hidden border-b border-white/[0.06] bg-gradient-to-b from-[#080D18] via-[#0B1221] to-[#080D18] py-20"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <TechnicalScanBackground />
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <span className="inline-block rounded-full border border-[#A78BFA]/20 bg-[#A78BFA]/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#A78BFA]">
             Python Deep Dive &amp; 3D Flame Graph
