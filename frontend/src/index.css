@@ -50,6 +50,43 @@
   }
 }
 
+@keyframes tp-radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tp-scan-sweep {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+  20%, 80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translate3d(0, 500%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes tp-diagonal-stream {
+  0% {
+    transform: translate3d(-40%, -40%, 0);
+    opacity: 0;
+  }
+  25%, 75% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(140%, 140%, 0);
+    opacity: 0;
+  }
+}
+
 .tp-aurora {
   animation: tp-aurora-drift 14s ease-in-out infinite;
   will-change: transform, opacity;
@@ -65,13 +102,46 @@
   will-change: transform, opacity;
 }
 
+.tp-radar-sweep {
+  animation: tp-radar-sweep 18s linear infinite;
+  will-change: transform;
+}
+
+.tp-scan-sweep {
+  animation: tp-scan-sweep 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tp-diagonal-stream {
+  animation: tp-diagonal-stream 10s linear infinite;
+  will-change: transform, opacity;
+}
+
+.tp-cyber-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
+.tp-perspective-grid {
+  background-image:
+    linear-gradient(to right, rgba(69, 214, 197, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(100, 140, 255, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(680px) rotateX(62deg);
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 25%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 25%, #000 30%, transparent 100%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .tp-aurora,
   .tp-float,
-  .tp-stream {
+  .tp-stream,
+  .tp-radar-sweep,
+  .tp-scan-sweep,
+  .tp-diagonal-stream {
     animation: none !important;
   }
 }
