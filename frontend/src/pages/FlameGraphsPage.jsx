@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  Camera,
   Download,
   Flame,
+  Pause,
   Play,
+  Radio,
   RefreshCw,
+  RotateCw,
   Square,
   Terminal,
   Upload,
@@ -12,7 +16,12 @@ import {
 import DemoBadge from "../components/common/DemoBadge";
 import StatusBadge from "../components/common/StatusBadge";
 import FlameGraphViewer from "../components/dashboard/FlameGraphViewer";
-import { agentsService, profilingService } from "../services/api";
+import { useProfilingStream } from "../hooks/useProfilingStream";
+import {
+  agentsService,
+  differentialService,
+  profilingService,
+} from "../services/api";
 
 const DEMO_FOLDED_PROFILE = `[async] Task-1;request_handler:42;process_request:58;fetch_data:74;database_query:91 18
 [async] Task-1;request_handler:42;process_request:58;cache_lookup:33 7
@@ -29,6 +38,7 @@ export default function FlameGraphsPage() {
   const [showImport, setShowImport] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [snapshotMsg, setSnapshotMsg] = useState("");
 
   const loadInitial = useCallback(async () => {
     try {
@@ -82,11 +92,79 @@ export default function FlameGraphsPage() {
   const activeSession =
     sessions.find((s) => s.id === selectedSessionId) || null;
 
+  const isLiveStreamEnabled =
+    Boolean(selectedSessionId) &&
+    activeSession?.status === "running" &&
+    !profileData?.is_imported;
+
+  const handleTreeUpdate = useCallback((updatedTree, meta) => {
+    setProfileData((prev) => ({
+      ...(prev || { session_id: selectedSessionId, is_imported: false }),
+      total_samples: updatedTree?.value ?? meta?.total_samples ?? 0,
+      flame_tree: updatedTree,
+    }));
+    if (meta?.total_samples != null) {
+      setSessions((prev) =>
+        prev.map((s) =>
+          s.id === selectedSessionId
+            ? {
+                ...s,
+                total_samples: meta.total_samples,
+                thread_count: meta.thread_count ?? s.thread_count,
+                task_count: meta.task_count ?? s.task_count,
+              }
+            : s
+        )
+      );
+    }
+  }, [selectedSessionId]);
+
+  const handleStreamStopped = useCallback(() => {
+    loadInitial();
+  }, [loadInitial]);
+
+  const {
+    connectionState,
+    paused,
+    setPaused,
+    lastUpdateAt,
+    streamStats,
+    newlyObserved,
+    wsError,
+    reconnect,
+    setInitialTree,
+  } = useProfilingStream({
+    sessionId: selectedSessionId,
+    enabled: isLiveStreamEnabled,
+    onTreeUpdate: handleTreeUpdate,
+    onSessionStopped: handleStreamStopped,
+  });
+
   useEffect(() => {
-    if (activeSession?.status !== "running") return;
-    const timer = setInterval(loadInitial, 5000);
-    return () => clearInterval(timer);
-  }, [activeSession?.status, loadInitial]);
+    if (profileData?.flame_tree) {
+      setInitialTree(profileData.flame_tree);
+    }
+  }, [profileData?.flame_tree, setInitialTree]);
+
+  const handleSaveSnapshot = async () => {
+    if (!selectedSessionId) return;
+    const label = `session-${selectedSessionId}-${new Date().toISOString().slice(11, 19)}`;
+    setError("");
+    setSnapshotMsg("");
+    try {
+      const snap = await differentialService.createSnapshot({
+        session_id: selectedSessionId,
+        commit_label: label,
+      });
+      setSnapshotMsg(
+        `Saved snapshot #${snap.id} (${snap.commit_label}). Open Differential to compare.`
+      );
+    } catch (err) {
+      setError(
+        err?.response?.data?.detail || "Failed to save profiling snapshot."
+      );
+    }
+  };
 
   const connectedAgents = agents.filter((a) => a.status === "connected");
 
@@ -208,13 +286,23 @@ export default function FlameGraphsPage() {
               Refresh
             </button>
             {selectedSessionId && !profileData?.is_imported && (
-              <a
-                href={profilingService.getDownloadUrl(selectedSessionId)}
-                className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
-              >
-                <Download className="h-3.5 w-3.5 text-[#45D6C5]" />
-                Export Profile
-              </a>
+              <>
+                <button
+                  type="button"
+                  onClick={handleSaveSnapshot}
+                  className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
+                >
+                  <Camera className="h-3.5 w-3.5 text-[#648CFF]" />
+                  Save Snapshot
+                </button>
+                <a
+                  href={profilingService.getDownloadUrl(selectedSessionId)}
+                  className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.1] bg-[#0B1221] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#1D2B40]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#45D6C5]" />
+                  Export Profile
+                </a>
+              </>
             )}
             <button
               type="button"
@@ -381,6 +469,102 @@ export default function FlameGraphsPage() {
       )}
 
       {/* Profile Metadata */}
+      {snapshotMsg && (
+        <div className="rounded-xl border border-[#45D6C5]/30 bg-[#45D6C5]/10 p-3.5 text-xs text-[#45D6C5]">
+          {snapshotMsg}
+        </div>
+      )}
+
+      {/* Live WebSocket Stream Status Bar */}
+      {activeSession && !profileData?.is_imported && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#111C2D] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#E5ECF5]">
+              <Radio
+                className={`h-3.5 w-3.5 ${
+                  connectionState === "streaming"
+                    ? "animate-pulse text-[#45D6C5]"
+                    : connectionState === "error"
+                      ? "text-[#F16D83]"
+                      : "text-[#648CFF]"
+                }`}
+              />
+              Live Stream (2s cadence):
+            </span>
+            <StatusBadge
+              label={
+                connectionState.charAt(0).toUpperCase() +
+                connectionState.slice(1)
+              }
+              variant={
+                connectionState === "streaming" || connectionState === "connected"
+                  ? "success"
+                  : connectionState === "connecting" ||
+                      connectionState === "reconnecting"
+                    ? "info"
+                    : connectionState === "error"
+                      ? "error"
+                      : "neutral"
+              }
+            />
+            {lastUpdateAt && (
+              <span className="text-[#8E9FB8]">
+                Last update: {new Date(lastUpdateAt).toLocaleTimeString()} ·{" "}
+                <span className="font-mono text-[#E5ECF5]">
+                  {streamStats.totalSamples || activeSession.total_samples} samples
+                </span>
+              </span>
+            )}
+            {wsError && <span className="text-[#F16D83]">{wsError}</span>}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {isLiveStreamEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setPaused((p) => !p)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
+                >
+                  {paused ? (
+                    <>
+                      <Play className="h-3 w-3 text-[#45D6C5]" /> Resume
+                    </>
+                  ) : (
+                    <>
+                      <Pause className="h-3 w-3 text-[#F5B85B]" /> Pause
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={reconnect}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
+                >
+                  <RotateCw className="h-3 w-3 text-[#648CFF]" /> Reconnect
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {newlyObserved.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#648CFF]/25 bg-[#648CFF]/10 px-4 py-2.5 text-xs">
+          <span className="font-semibold text-[#648CFF]">
+            Newly Observed Functions:
+          </span>
+          {newlyObserved.map((fn) => (
+            <span
+              key={fn}
+              className="rounded-md border border-[#648CFF]/30 bg-[#111C2D] px-2 py-0.5 font-mono text-[11px] text-[#E5ECF5]"
+            >
+              {fn}
+            </span>
+          ))}
+        </div>
+      )}
+
       {activeSession && !profileData?.is_imported && (
         <div className="grid grid-cols-2 gap-3 rounded-xl border border-white/[0.07] bg-[#111C2D] p-4 shadow-lg shadow-black/20 sm:grid-cols-4 lg:grid-cols-7">
           <div>
