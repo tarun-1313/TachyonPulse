@@ -4,6 +4,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse, PlainTextResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.routes.agents import verify_agent_token
@@ -58,11 +59,14 @@ router = APIRouter(prefix="/profiling", tags=["Profiling"])
 def _to_session_response(
     db: Session, session: ProfilingSession
 ) -> ProfilingSessionResponse:
-    samples = (
-        db.query(StackSample).filter(StackSample.session_id == session.id).all()
+    thread_count, task_count = (
+        db.query(
+            func.count(func.distinct(StackSample.thread_id)),
+            func.count(func.distinct(StackSample.task_name)),
+        )
+        .filter(StackSample.session_id == session.id)
+        .one()
     )
-    thread_ids = {s.thread_id for s in samples if s.thread_id}
-    task_names = {s.task_name for s in samples if s.task_name}
     latest_profile = (
         db.query(FlamegraphProfile)
         .filter(FlamegraphProfile.session_id == session.id)
@@ -78,8 +82,8 @@ def _to_session_response(
         end_time=session.end_time,
         status=session.status,
         total_samples=session.total_samples,
-        thread_count=len(thread_ids),
-        task_count=len(task_names),
+        thread_count=int(thread_count or 0),
+        task_count=int(task_count or 0),
         profile_location=latest_profile.profile_location if latest_profile else None,
         diagnostic_message=session.diagnostic_message,
     )
@@ -314,10 +318,17 @@ def get_session_folded_profile(
             detail="Profiling session not found.",
         )
 
-    samples = (
-        db.query(StackSample).filter(StackSample.session_id == session.id).all()
+    grouped = (
+        db.query(StackSample.call_stack, func.count(StackSample.id))
+        .filter(StackSample.session_id == session.id)
+        .group_by(StackSample.call_stack)
+        .order_by(StackSample.call_stack)
+        .all()
     )
-    folded_text = build_folded_text_from_samples(samples)
+    folded_text = "\n".join(
+        f"{stack} {int(cnt)}" for stack, cnt in grouped if stack
+    )
+    total_samples = sum(int(cnt) for _stack, cnt in grouped)
     flame_tree = (
         folded_text_to_flame_tree(folded_text)
         if folded_text
@@ -327,7 +338,7 @@ def get_session_folded_profile(
         content={
             "session_id": session.id,
             "is_imported": False,
-            "total_samples": len(samples),
+            "total_samples": total_samples,
             "folded_text": folded_text,
             "flame_tree": flame_tree,
         }
@@ -450,11 +461,16 @@ def ingest_stack_samples(
 
     # Broadcast real-time update to subscribed WebSocket clients (bounded payload)
     if inserted > 0:
-        all_session_samples = (
-            db.query(StackSample).filter(StackSample.session_id == session.id).all()
+        thread_count, task_count = (
+            db.query(
+                func.count(func.distinct(StackSample.thread_id)),
+                func.count(func.distinct(StackSample.task_name)),
+            )
+            .filter(StackSample.session_id == session.id)
+            .one()
         )
-        thread_count = len({s.thread_id for s in all_session_samples if s.thread_id})
-        task_count = len({s.task_name for s in all_session_samples if s.task_name})
+        thread_count = int(thread_count or 0)
+        task_count = int(task_count or 0)
         stream_samples = [
             {
                 "function": item.function_name,
