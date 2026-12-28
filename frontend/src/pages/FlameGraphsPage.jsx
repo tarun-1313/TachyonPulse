@@ -89,6 +89,23 @@ export default function FlameGraphsPage() {
     loadInitial();
   }, [loadInitial]);
 
+  // Auto-detect newly started profiling agents while none are connected
+  useEffect(() => {
+    const hasConnected = agents.some((a) => a.status === "connected");
+    if (hasConnected) return undefined;
+    const timer = setInterval(async () => {
+      try {
+        const list = await agentsService.listAgents();
+        if (list.some((a) => a.status === "connected")) {
+          loadInitial();
+        }
+      } catch {
+        // Ignore transient poll errors while waiting for backend/agent
+      }
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [agents, loadInitial]);
+
   const activeSession =
     sessions.find((s) => s.id === selectedSessionId) || null;
 
