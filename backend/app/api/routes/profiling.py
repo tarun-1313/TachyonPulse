@@ -14,8 +14,17 @@ from app.models.alert import Alert
 from app.models.profiling import (
     BlockingFinding,
     FlamegraphProfile,
+    ProfilingComparison,
     ProfilingSession,
+    ProfilingSnapshot,
     StackSample,
+)
+from app.schemas.differential import (
+    CompareSnapshotsRequest,
+    ComparisonResponse,
+    SnapshotCreateRequest,
+    SnapshotDetailResponse,
+    SnapshotResponse,
 )
 from app.schemas.profiling import (
     BlockingFindingIngest,
@@ -27,6 +36,13 @@ from app.schemas.profiling import (
     SessionStartRequest,
     StackSamplesBatch,
 )
+from app.services.differential_service import (
+    compare_snapshots,
+    comparison_to_response,
+    create_snapshot_record,
+    snapshot_to_detail,
+    snapshot_to_response,
+)
 from app.services.flamegraph_service import (
     build_folded_text_from_samples,
     folded_text_to_flame_tree,
@@ -34,6 +50,7 @@ from app.services.flamegraph_service import (
     write_folded_profile_file,
 )
 from app.services.monitor_service import refresh_agent_connection_states, utc_now
+from app.services.ws_manager import ws_manager
 
 router = APIRouter(prefix="/profiling", tags=["Profiling"])
 
@@ -233,6 +250,17 @@ def stop_profiling_session(
     db.add(profile)
     db.commit()
     db.refresh(session)
+    ws_manager.publish_from_sync(
+        session.id,
+        {
+            "type": "session_stopped",
+            "session_id": session.id,
+            "timestamp": utc_now().isoformat(),
+            "sequence": ws_manager.next_sequence(session.id),
+            "status": session.status,
+            "total_samples": session.total_samples,
+        },
+    )
     return _to_session_response(db, session)
 
 
@@ -419,6 +447,44 @@ def ingest_stack_samples(
 
     session.total_samples += inserted
     db.commit()
+
+    # Broadcast real-time update to subscribed WebSocket clients (bounded payload)
+    if inserted > 0:
+        all_session_samples = (
+            db.query(StackSample).filter(StackSample.session_id == session.id).all()
+        )
+        thread_count = len({s.thread_id for s in all_session_samples if s.thread_id})
+        task_count = len({s.task_name for s in all_session_samples if s.task_name})
+        stream_samples = [
+            {
+                "function": item.function_name,
+                "filename": item.filename,
+                "line": item.line_number,
+                "stack": format_call_stack_string(
+                    stack_type=item.stack_type,
+                    frames=[f.model_dump() for f in item.frames],
+                    thread_name=item.thread_name or "",
+                    task_name=item.task_name or "",
+                ).split(";"),
+                "weight": 1,
+            }
+            for item in payload.samples[:200]
+        ]
+        ws_manager.publish_from_sync(
+            session.id,
+            {
+                "type": "profiling_update",
+                "session_id": session.id,
+                "timestamp": utc_now().isoformat(),
+                "sequence": ws_manager.next_sequence(session.id),
+                "sample_count": inserted,
+                "total_samples": session.total_samples,
+                "thread_count": thread_count,
+                "task_count": task_count,
+                "samples": stream_samples,
+            },
+        )
+
     return {"session_id": session.id, "ingested": inserted}
 
 
@@ -495,3 +561,142 @@ def import_folded_profile(payload: FoldedImportRequest) -> JSONResponse:
             "flame_tree": flame_tree,
         }
     )
+
+
+# ---------------------------------------------------------------------------
+# Week 3: Differential Analysis (Snapshots & Comparisons)
+# ---------------------------------------------------------------------------
+
+
+@router.get("/snapshots", response_model=List[SnapshotResponse])
+def list_snapshots(db: Session = Depends(get_db)) -> List[SnapshotResponse]:
+    """List saved profiling snapshots ordered by most recent."""
+    snapshots = (
+        db.query(ProfilingSnapshot)
+        .order_by(ProfilingSnapshot.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    return [snapshot_to_response(s) for s in snapshots]
+
+
+@router.post(
+    "/snapshots",
+    response_model=SnapshotResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_snapshot(
+    payload: SnapshotCreateRequest,
+    db: Session = Depends(get_db),
+) -> SnapshotResponse:
+    """Save a profiling session (or explicit samples) as a comparable snapshot."""
+    try:
+        snapshot = create_snapshot_record(db, payload)
+    except ValueError as exc:
+        msg = str(exc)
+        code = (
+            status.HTTP_404_NOT_FOUND
+            if "not found" in msg.lower()
+            else status.HTTP_422_UNPROCESSABLE_ENTITY
+        )
+        raise HTTPException(status_code=code, detail=msg) from exc
+    return snapshot_to_response(snapshot)
+
+
+@router.get("/snapshots/{snapshot_id}", response_model=SnapshotDetailResponse)
+def get_snapshot(
+    snapshot_id: int,
+    db: Session = Depends(get_db),
+) -> SnapshotDetailResponse:
+    """Retrieve snapshot metadata and aggregated per-function weights."""
+    snapshot = (
+        db.query(ProfilingSnapshot)
+        .filter(ProfilingSnapshot.id == snapshot_id)
+        .first()
+    )
+    if snapshot is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profiling snapshot not found.",
+        )
+    return snapshot_to_detail(snapshot)
+
+
+@router.delete("/snapshots/{snapshot_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_snapshot(
+    snapshot_id: int,
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete a saved profiling snapshot."""
+    snapshot = (
+        db.query(ProfilingSnapshot)
+        .filter(ProfilingSnapshot.id == snapshot_id)
+        .first()
+    )
+    if snapshot is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profiling snapshot not found.",
+        )
+    db.delete(snapshot)
+    db.commit()
+
+
+@router.post(
+    "/compare",
+    response_model=ComparisonResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def compare_profiling_snapshots(
+    payload: CompareSnapshotsRequest,
+    db: Session = Depends(get_db),
+) -> ComparisonResponse:
+    """Compare Commit A (baseline) vs Commit B (comparison) profiling snapshots."""
+    baseline = (
+        db.query(ProfilingSnapshot)
+        .filter(ProfilingSnapshot.id == payload.baseline_snapshot_id)
+        .first()
+    )
+    if baseline is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Baseline snapshot {payload.baseline_snapshot_id} not found.",
+        )
+
+    comparison = (
+        db.query(ProfilingSnapshot)
+        .filter(ProfilingSnapshot.id == payload.comparison_snapshot_id)
+        .first()
+    )
+    if comparison is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Comparison snapshot {payload.comparison_snapshot_id} not found.",
+        )
+
+    comp = compare_snapshots(
+        db=db,
+        baseline=baseline,
+        comparison=comparison,
+        regression_threshold_pct=payload.regression_threshold_pct,
+    )
+    return comparison_to_response(db, comp)
+
+
+@router.get("/compare/{comparison_id}", response_model=ComparisonResponse)
+def get_comparison_result(
+    comparison_id: int,
+    db: Session = Depends(get_db),
+) -> ComparisonResponse:
+    """Retrieve a previously computed differential comparison."""
+    comp = (
+        db.query(ProfilingComparison)
+        .filter(ProfilingComparison.id == comparison_id)
+        .first()
+    )
+    if comp is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Profiling comparison not found.",
+        )
+    return comparison_to_response(db, comp)
