@@ -7,7 +7,10 @@ from app.models.monitoring_result import MonitoringResult
 from app.models.profiling import (
     BlockingFinding,
     FlamegraphProfile,
+    ProfilingComparison,
+    ProfilingComparisonResult,
     ProfilingSession,
+    ProfilingSnapshot,
     StackSample,
 )
 from app.models.project import Project
@@ -24,4 +27,7 @@ __all__ = [
     "StackSample",
     "FlamegraphProfile",
     "BlockingFinding",
+    "ProfilingSnapshot",
+    "ProfilingComparison",
+    "ProfilingComparisonResult",
 ]
