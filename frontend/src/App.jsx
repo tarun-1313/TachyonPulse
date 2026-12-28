@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import { useBackendHealth } from "./hooks/useBackendHealth";
 import AlertsPage from "./pages/AlertsPage";
+import DifferentialAnalysisPage from "./pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "./pages/FlameGraphsPage";
 import LandingPage from "./pages/LandingPage";
 import OverviewPage from "./pages/OverviewPage";
@@ -38,6 +39,10 @@ export default function App() {
           />
           <Route path="/profiler" element={<PythonProfilerPage />} />
           <Route path="/flame-graphs" element={<FlameGraphsPage />} />
+          <Route
+            path="/differential"
+            element={<DifferentialAnalysisPage />}
+          />
           <Route
             path="/alerts"
             element={<AlertsPage searchQuery={searchQuery} />}
