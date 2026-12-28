@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes import api_router
+from app.api.routes.ws_profiling import ws_router
 from app.core.config import get_settings
 from app.db.init_db import init_db
 from app.schemas.health import RootResponse
@@ -72,6 +73,7 @@ def create_application() -> FastAPI:
     )
 
     application.include_router(api_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(ws_router)
 
     @application.get(
         "/",
