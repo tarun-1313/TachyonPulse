@@ -2,9 +2,11 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "../App";
+import DifferentialAnalysisPage from "../pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "../pages/FlameGraphsPage";
 import WebsitesPage from "../pages/WebsitesPage";
 import OverviewPage from "../pages/OverviewPage";
+import { mergeSamplesIntoTree } from "../utils/flameTreeMerge";
 import { validateWebsiteInput, TARGET_TYPES } from "../utils/urlValidator";
 import * as apiModule from "../services/api";
 
@@ -42,6 +44,15 @@ vi.mock("../services/api", async () => {
       getDownloadUrl: vi.fn((id) => `http://localhost:8000/api/v1/profiling/sessions/${id}/download`),
       importFoldedProfile: vi.fn(),
       listFindings: vi.fn(),
+      getWebSocketUrl: vi.fn((id) => `ws://localhost:8000/ws/profiling/${id}`),
+    },
+    differentialService: {
+      listSnapshots: vi.fn(),
+      createSnapshot: vi.fn(),
+      getSnapshot: vi.fn(),
+      deleteSnapshot: vi.fn(),
+      compareSnapshots: vi.fn(),
+      getComparison: vi.fn(),
     },
   };
 });
@@ -321,5 +332,124 @@ describe("FlameGraphsPage", () => {
     await waitFor(() => {
       expect(screen.getByText("Backend unreachable")).toBeInTheDocument();
     });
+  });
+});
+
+describe("DifferentialAnalysisPage & Live Tree Merge", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders empty state when no snapshots exist", async () => {
+    apiModule.differentialService.listSnapshots.mockResolvedValue([]);
+    apiModule.profilingService.listSessions.mockResolvedValue([]);
+
+    render(<DifferentialAnalysisPage />);
+    await waitFor(() => {
+      expect(
+        screen.getByText(/No profiling snapshots saved yet/i)
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("compares two snapshots, displays regressions, and filters by function", async () => {
+    apiModule.differentialService.listSnapshots.mockResolvedValue([
+      {
+        id: 2,
+        commit_label: "commit-b",
+        profiling_mode: "async_aware",
+        total_samples: 100,
+        sampling_frequency: 4,
+        function_count: 2,
+      },
+      {
+        id: 1,
+        commit_label: "commit-a",
+        profiling_mode: "async_aware",
+        total_samples: 100,
+        sampling_frequency: 4,
+        function_count: 2,
+      },
+    ]);
+    apiModule.profilingService.listSessions.mockResolvedValue([]);
+    apiModule.differentialService.compareSnapshots.mockResolvedValue({
+      id: 10,
+      baseline_snapshot_id: 1,
+      comparison_snapshot_id: 2,
+      baseline_commit_label: "commit-a",
+      comparison_commit_label: "commit-b",
+      regression_threshold_pct: 5,
+      comparison_status: "completed",
+      summary: {
+        total_functions: 2,
+        regressed: 1,
+        improved: 1,
+        unchanged: 0,
+        new_functions: 0,
+        removed_functions: 0,
+        warnings: [],
+      },
+      results: [
+        {
+          id: 1,
+          function_name: "slow_cpu_loop",
+          filename: "app/cpu.py",
+          line_number: 25,
+          baseline_weight: 20,
+          comparison_weight: 60,
+          baseline_share_pct: 20,
+          comparison_share_pct: 60,
+          absolute_difference: 40,
+          percentage_change: 200,
+          classification: "REGRESSED",
+          stack_context: "handler;slow_cpu_loop",
+        },
+        {
+          id: 2,
+          function_name: "fast_cache",
+          filename: "app/cache.py",
+          line_number: 10,
+          baseline_weight: 80,
+          comparison_weight: 40,
+          baseline_share_pct: 80,
+          comparison_share_pct: 40,
+          absolute_difference: -40,
+          percentage_change: -50,
+          classification: "IMPROVED",
+          stack_context: "handler;fast_cache",
+        },
+      ],
+    });
+
+    render(<DifferentialAnalysisPage />);
+    await waitFor(() => {
+      expect(screen.getByText("Compare")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText("Compare"));
+    await waitFor(() => {
+      expect(screen.getByText("REGRESSED")).toBeInTheDocument();
+    });
+    expect(screen.getByText("IMPROVED")).toBeInTheDocument();
+
+    const searchInput = screen.getByPlaceholderText("Filter function or file...");
+    fireEvent.change(searchInput, { target: { value: "slow_cpu" } });
+    expect(screen.getAllByText("app/cpu.py:25").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("app/cache.py:10")).not.toBeInTheDocument();
+  });
+
+  it("incrementally merges WebSocket samples into flame tree and detects new functions", () => {
+    const initial = {
+      name: "root",
+      value: 2,
+      children: [
+        { name: "[async] Task-1", value: 2, stackType: "async", children: [] },
+      ],
+    };
+    const { tree, newlyObserved } = mergeSamplesIntoTree(initial, [
+      { stack: ["[async] Task-1", "new_hot_fn:15"], weight: 3 },
+    ]);
+    expect(tree.value).toBe(5);
+    expect(newlyObserved).toContain("new_hot_fn:15");
   });
 });
