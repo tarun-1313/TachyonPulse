@@ -8,6 +8,7 @@ const PAGE_TITLES = {
   "/websites": "Websites",
   "/profiler": "Python Profiler",
   "/flame-graphs": "Flame Graphs",
+  "/differential": "Differential Analysis",
   "/alerts": "Alerts",
   "/reports": "Reports",
   "/settings": "Settings",
