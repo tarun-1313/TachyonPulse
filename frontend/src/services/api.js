@@ -115,4 +115,38 @@ export const profilingService = {
     const response = await apiClient.get("/api/v1/profiling/findings");
     return response.data;
   },
+  getWebSocketUrl(sessionId) {
+    const wsBase = API_BASE_URL.replace(/^http/i, "ws").replace(/\/$/, "");
+    return `${wsBase}/ws/profiling/${sessionId}`;
+  },
+};
+
+export const differentialService = {
+  async listSnapshots() {
+    const response = await apiClient.get("/api/v1/profiling/snapshots");
+    return response.data;
+  },
+  async createSnapshot(payload) {
+    const response = await apiClient.post("/api/v1/profiling/snapshots", payload);
+    return response.data;
+  },
+  async getSnapshot(snapshotId) {
+    const response = await apiClient.get(
+      `/api/v1/profiling/snapshots/${snapshotId}`
+    );
+    return response.data;
+  },
+  async deleteSnapshot(snapshotId) {
+    await apiClient.delete(`/api/v1/profiling/snapshots/${snapshotId}`);
+  },
+  async compareSnapshots(payload) {
+    const response = await apiClient.post("/api/v1/profiling/compare", payload);
+    return response.data;
+  },
+  async getComparison(comparisonId) {
+    const response = await apiClient.get(
+      `/api/v1/profiling/compare/${comparisonId}`
+    );
+    return response.data;
+  },
 };
