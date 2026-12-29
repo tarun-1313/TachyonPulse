@@ -75,6 +75,11 @@ Set-Location frontend; npm test; npm run build
 ```
 
 ### Troubleshooting & Known Limitations
+- **Simulator HTTP Timeout (`CLOSE_WAIT` / Port 8001 Hang)**:
+  - Root cause: `agent/sitecustomize.py` previously called `asyncio.all_tasks(loop)` and inspected coroutine frames directly from a background thread (`tachyonpulse-stack-sampler`), and had no clean thread-shutdown hook. It now schedules async task inspection onto the event loop thread via `loop.call_soon_threadsafe` with a 50 ms bounded wait, excludes all `tachyonpulse-*` profiler threads from OS thread sampling, and stops all background threads cleanly via `atexit` and `BaseEventLoop.close`.
+  - Run diagnostic regression tests (`Tests A–F`):
+    ```powershell
+    .\.venv\Scripts\python.exe -m pytest simulator/tests/test_diagnostic_and_profiler.py -v
+    ```
 - **WebSocket Disconnections**: Ensure the FastAPI backend is running on port `8000` and `VITE_API_BASE_URL` matches. Click **Reconnect** in the Live Stream bar on `/flame-graphs` if the backend restarted.
 - **Statistical Sampling Scope**: CPU shares in Differential Analysis reflect statistical stack sample weights rather than exact nanosecond hardware CPU timers.
-- **Live E2E Browser Screenshot**: Automated tests verified all 29 backend/WebSocket tests and 11 frontend tests; live browser screenshot capture of an active simulator workload was not run in this session.
