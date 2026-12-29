@@ -438,3 +438,230 @@ def test_websocket_manager_bounded_queue_backpressure() -> None:
         assert oldest["sequence"] == 10
     finally:
         ws_manager.unsubscribe(sub)
+
+
+def test_rejects_comparing_same_snapshot(isolated_client: TestClient) -> None:
+    snap = _create_sample_snapshot(
+        isolated_client,
+        "single-snap",
+        [
+            {
+                "function_name": "work",
+                "filename": "app/work.py",
+                "line_number": 10,
+                "sample_weight": 15,
+                "normalized_share_pct": 100.0,
+            }
+        ],
+    )
+    resp = isolated_client.post(
+        "/api/v1/profiling/compare",
+        json={
+            "baseline_snapshot_id": snap["id"],
+            "comparison_snapshot_id": snap["id"],
+        },
+    )
+    assert resp.status_code == 422
+    assert "different snapshots" in resp.json()["detail"].lower()
+
+
+def test_cpu_vs_wait_comparison_modes(isolated_client: TestClient) -> None:
+    snap_a = _create_sample_snapshot(
+        isolated_client,
+        "mixed-a",
+        [
+            {
+                "function_name": "cpu_hash",
+                "filename": "app/cpu.py",
+                "line_number": 10,
+                "sample_weight": 20,
+                "cpu_weight": 20,
+                "wait_weight": 0,
+                "normalized_share_pct": 20.0,
+            },
+            {
+                "function_name": "sleep",
+                "filename": "asyncio/tasks.py",
+                "line_number": 600,
+                "sample_weight": 80,
+                "cpu_weight": 0,
+                "wait_weight": 80,
+                "normalized_share_pct": 80.0,
+            },
+        ],
+    )
+    snap_b = _create_sample_snapshot(
+        isolated_client,
+        "mixed-b",
+        [
+            {
+                "function_name": "cpu_hash",
+                "filename": "app/cpu.py",
+                "line_number": 10,
+                "sample_weight": 40,
+                "cpu_weight": 40,
+                "wait_weight": 0,
+                "normalized_share_pct": 50.0,
+            },
+            {
+                "function_name": "sleep",
+                "filename": "asyncio/tasks.py",
+                "line_number": 600,
+                "sample_weight": 40,
+                "cpu_weight": 0,
+                "wait_weight": 40,
+                "normalized_share_pct": 50.0,
+            },
+        ],
+    )
+
+    cpu_comp = isolated_client.post(
+        "/api/v1/profiling/compare",
+        json={
+            "baseline_snapshot_id": snap_a["id"],
+            "comparison_snapshot_id": snap_b["id"],
+            "comparison_mode": "cpu",
+        },
+    ).json()
+    # In CPU-only mode, sleep (wait sample) is excluded so cpu_hash is 100% of CPU in both
+    assert cpu_comp["comparison_mode"] == "cpu"
+    assert len(cpu_comp["results"]) == 1
+    assert cpu_comp["results"][0]["function_name"] == "cpu_hash"
+    assert cpu_comp["results"][0]["classification"] == "UNCHANGED"
+
+    all_comp = isolated_client.post(
+        "/api/v1/profiling/compare",
+        json={
+            "baseline_snapshot_id": snap_a["id"],
+            "comparison_snapshot_id": snap_b["id"],
+            "comparison_mode": "all",
+        },
+    ).json()
+    assert all_comp["comparison_mode"] == "all"
+    by_fn = {r["function_name"]: r for r in all_comp["results"]}
+    assert by_fn["cpu_hash"]["classification"] == "REGRESSED"
+    assert by_fn["sleep"]["classification"] == "IMPROVED"
+
+
+def test_controlled_cpu_regression_workload_end_to_end(
+    isolated_client: TestClient,
+) -> None:
+    """
+    Separate controlled Python CPU fixture:
+    Commit A runs lightweight work alongside a steady helper.
+    Commit B introduces a deliberate CPU regression in controlled_hot_function.
+    Verifies the real sampler + differential engine detects the regression accurately.
+    """
+    import os
+    import sys
+    import threading
+    import time
+    from pathlib import Path
+
+    agent_dir = Path(__file__).resolve().parents[2] / "agent"
+    if str(agent_dir) not in sys.path:
+        sys.path.insert(0, str(agent_dir))
+    from profiler.thread_sampler import collect_os_thread_stacks
+
+    token = get_settings().AGENT_API_KEY
+    reg = isolated_client.post(
+        "/api/v1/agents/register",
+        headers={"X-Agent-Token": token},
+        json={
+            "name": "controlled-bench-agent",
+            "hostname": "local",
+            "python_version": "3.11",
+            "pid": os.getpid(),
+        },
+    )
+    agent_id = reg.json()["id"]
+
+    def run_and_profile(commit_label: str, hot_iters: int, base_iters: int) -> int:
+        sess_id = isolated_client.post(
+            "/api/v1/profiling/sessions/start",
+            json={"agent_id": agent_id, "profiling_mode": "standard"},
+        ).json()["id"]
+
+        done = threading.Event()
+        collected = []
+
+        def controlled_baseline_task() -> int:
+            total = 0
+            for i in range(base_iters):
+                total += (i * 3) % 97
+            return total
+
+        def controlled_hot_function() -> int:
+            acc = 0
+            for i in range(hot_iters):
+                acc += (i * i) % 101
+            return acc
+
+        def workload_runner() -> None:
+            for _ in range(4):
+                controlled_baseline_task()
+                controlled_hot_function()
+            done.set()
+
+        worker = threading.Thread(target=workload_runner, name="bench-worker", daemon=True)
+        worker.start()
+        while not done.is_set():
+            for s in collect_os_thread_stacks():
+                if s.get("thread_name") == "bench-worker":
+                    collected.append(
+                        {
+                            "stack_type": "os_thread",
+                            "thread_id": s["thread_id"],
+                            "thread_name": s["thread_name"],
+                            "function_name": s["function_name"],
+                            "filename": s["filename"],
+                            "line_number": s["line_number"],
+                            "frames": s["frames"],
+                        }
+                    )
+            time.sleep(0.005)
+        worker.join(timeout=2.0)
+
+        assert len(collected) >= 5
+        isolated_client.post(
+            "/api/v1/profiling/samples",
+            headers={"X-Agent-Token": token},
+            json={
+                "agent_name": "controlled-bench-agent",
+                "session_id": sess_id,
+                "process_id": os.getpid(),
+                "samples": collected,
+            },
+        )
+        isolated_client.post(f"/api/v1/profiling/sessions/{sess_id}/stop")
+        snap = isolated_client.post(
+            "/api/v1/profiling/snapshots",
+            json={
+                "session_id": sess_id,
+                "commit_label": commit_label,
+                "sampling_frequency": 200.0,
+            },
+        )
+        assert snap.status_code == 201
+        return snap.json()["id"]
+
+    # Commit A: controlled_baseline_task dominates; controlled_hot_function is small
+    snap_a_id = run_and_profile("controlled-commit-a", hot_iters=20_000, base_iters=450_000)
+    # Commit B: controlled_hot_function has 25x CPU regression
+    snap_b_id = run_and_profile("controlled-commit-b", hot_iters=500_000, base_iters=150_000)
+
+    comp_resp = isolated_client.post(
+        "/api/v1/profiling/compare",
+        json={
+            "baseline_snapshot_id": snap_a_id,
+            "comparison_snapshot_id": snap_b_id,
+            "regression_threshold_pct": 5.0,
+            "comparison_mode": "cpu",
+        },
+    )
+    assert comp_resp.status_code == 201
+    comp = comp_resp.json()
+    hot_rows = [r for r in comp["results"] if r["function_name"] == "controlled_hot_function"]
+    assert len(hot_rows) == 1
+    assert hot_rows[0]["classification"] in {"REGRESSED", "NEW"}
+    assert hot_rows[0]["absolute_difference"] > 0
