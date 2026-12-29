@@ -48,6 +48,7 @@ export default function DifferentialAnalysisPage() {
   const [baselineId, setBaselineId] = useState("");
   const [comparisonId, setComparisonId] = useState("");
   const [thresholdPct, setThresholdPct] = useState(5);
+  const [comparisonMode, setComparisonMode] = useState("cpu");
 
   const [newSessionId, setNewSessionId] = useState("");
   const [commitLabel, setCommitLabel] = useState("");
@@ -147,6 +148,10 @@ export default function DifferentialAnalysisPage() {
       setError("Select both Commit A (baseline) and Commit B (comparison) snapshots.");
       return;
     }
+    if (String(baselineId) === String(comparisonId)) {
+      setError("Commit A and Commit B must be different snapshots.");
+      return;
+    }
     setComparing(true);
     setError("");
     setSelectedFunction(null);
@@ -156,6 +161,7 @@ export default function DifferentialAnalysisPage() {
         baseline_snapshot_id: Number(baselineId),
         comparison_snapshot_id: Number(comparisonId),
         regression_threshold_pct: Number(thresholdPct) || 5.0,
+        comparison_mode: comparisonMode,
       });
       setComparisonResult(res);
       if (res.results.length > 0) {
@@ -352,7 +358,11 @@ export default function DifferentialAnalysisPage() {
                 >
                   <option value="">Select baseline...</option>
                   {snapshots.map((snap) => (
-                    <option key={snap.id} value={snap.id}>
+                    <option
+                      key={snap.id}
+                      value={snap.id}
+                      disabled={String(snap.id) === String(comparisonId)}
+                    >
                       #{snap.id} · {snap.commit_label} ({snap.total_samples} samples)
                     </option>
                   ))}
@@ -369,10 +379,17 @@ export default function DifferentialAnalysisPage() {
                 )}
               </div>
               {baselineSnap && (
-                <p className="mt-1.5 text-[11px] text-[#8E9FB8]">
-                  Mode: {baselineSnap.profiling_mode} · {baselineSnap.function_count} functions ·{" "}
-                  {baselineSnap.sampling_frequency} Hz
-                </p>
+                <div className="mt-2 space-y-0.5 text-[11px] text-[#8E9FB8]">
+                  <p>
+                    <span className="font-mono text-[#648CFF]">ID #{baselineSnap.id}</span> ·{" "}
+                    {baselineSnap.application_name}
+                  </p>
+                  <p>
+                    Mode: {baselineSnap.profiling_mode} · Duration:{" "}
+                    {Number(baselineSnap.collection_duration || 0).toFixed(1)}s ·{" "}
+                    {baselineSnap.sampling_frequency} Hz
+                  </p>
+                </div>
               )}
             </div>
 
@@ -392,7 +409,11 @@ export default function DifferentialAnalysisPage() {
                 >
                   <option value="">Select comparison...</option>
                   {snapshots.map((snap) => (
-                    <option key={snap.id} value={snap.id}>
+                    <option
+                      key={snap.id}
+                      value={snap.id}
+                      disabled={String(snap.id) === String(baselineId)}
+                    >
                       #{snap.id} · {snap.commit_label} ({snap.total_samples} samples)
                     </option>
                   ))}
@@ -409,20 +430,45 @@ export default function DifferentialAnalysisPage() {
                 )}
               </div>
               {comparisonSnap && (
-                <p className="mt-1.5 text-[11px] text-[#8E9FB8]">
-                  Mode: {comparisonSnap.profiling_mode} · {comparisonSnap.function_count} functions ·{" "}
-                  {comparisonSnap.sampling_frequency} Hz
-                </p>
+                <div className="mt-2 space-y-0.5 text-[11px] text-[#8E9FB8]">
+                  <p>
+                    <span className="font-mono text-[#45D6C5]">ID #{comparisonSnap.id}</span> ·{" "}
+                    {comparisonSnap.application_name}
+                  </p>
+                  <p>
+                    Mode: {comparisonSnap.profiling_mode} · Duration:{" "}
+                    {Number(comparisonSnap.collection_duration || 0).toFixed(1)}s ·{" "}
+                    {comparisonSnap.sampling_frequency} Hz
+                  </p>
+                </div>
               )}
             </div>
 
-            <div className="flex items-end gap-3 lg:col-span-4">
-              <div className="w-28">
+            <div className="flex flex-wrap items-end gap-2 lg:col-span-4">
+              <div className="min-w-[120px] flex-1">
+                <label
+                  htmlFor="comparison-mode-select"
+                  className="block text-[11px] font-medium text-[#8E9FB8]"
+                >
+                  Metric Mode
+                </label>
+                <select
+                  id="comparison-mode-select"
+                  value={comparisonMode}
+                  onChange={(e) => setComparisonMode(e.target.value)}
+                  className="mt-1 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-2.5 py-2 text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
+                >
+                  <option value="cpu">CPU Samples</option>
+                  <option value="wait">Execution / Wait</option>
+                  <option value="all">All Samples</option>
+                </select>
+              </div>
+              <div className="w-20">
                 <label
                   htmlFor="threshold-input"
                   className="block text-[11px] font-medium text-[#8E9FB8]"
                 >
-                  Threshold (%)
+                  Thresh %
                 </label>
                 <input
                   id="threshold-input"
@@ -432,21 +478,33 @@ export default function DifferentialAnalysisPage() {
                   step={0.5}
                   value={thresholdPct}
                   onChange={(e) => setThresholdPct(e.target.value)}
-                  className="mt-1 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-3 py-2 text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
+                  className="mt-1 w-full rounded-[10px] border border-white/[0.08] bg-[#080D18] px-2.5 py-2 text-xs text-[#E5ECF5] focus:border-[#648CFF] focus:outline-none"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={handleCompare}
-                disabled={comparing || !baselineId || !comparisonId}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] transition-colors hover:bg-[#5DE0D1] disabled:opacity-50"
+                disabled={
+                  comparing ||
+                  !baselineId ||
+                  !comparisonId ||
+                  String(baselineId) === String(comparisonId)
+                }
+                className="inline-flex items-center justify-center gap-1.5 rounded-[10px] bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] transition-colors hover:bg-[#5DE0D1] disabled:opacity-50"
               >
                 <GitCompare className="h-3.5 w-3.5" />
                 {comparing ? "Comparing..." : "Compare"}
               </button>
             </div>
           </div>
+
+          {snapshots.length === 1 && (
+            <div className="rounded-xl border border-[#648CFF]/25 bg-[#648CFF]/10 p-3.5 text-xs text-[#648CFF]">
+              Only 1 snapshot is saved. Create a second snapshot from another
+              profiling session to compare Commit A vs Commit B.
+            </div>
+          )}
 
           {/* Comparison Results */}
           {comparisonResult && (
@@ -456,6 +514,18 @@ export default function DifferentialAnalysisPage() {
                   {comparisonResult.summary.warnings.join(" ")}
                 </div>
               )}
+
+              {comparisonResult.summary.regressed === 0 &&
+                comparisonResult.summary.improved === 0 &&
+                comparisonResult.summary.new_functions === 0 &&
+                comparisonResult.summary.removed_functions === 0 &&
+                comparisonResult.summary.total_functions > 0 && (
+                  <div className="rounded-xl border border-[#45D6C5]/25 bg-[#45D6C5]/10 p-3.5 text-xs text-[#45D6C5]">
+                    Snapshots have identical normalized distributions in{" "}
+                    <strong className="uppercase">{comparisonResult.comparison_mode}</strong>{" "}
+                    mode (0 regressions, 0 improvements).
+                  </div>
+                )}
 
               {/* Summary Cards */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -571,20 +641,26 @@ export default function DifferentialAnalysisPage() {
                       <div className="grid grid-cols-2 gap-3">
                         <div className="rounded-lg border border-white/[0.06] bg-[#0B1221] p-3">
                           <span className="text-[10px] text-[#8E9FB8]">
-                            Commit A Weight
+                            Commit A Weight &amp; Share
                           </span>
                           <p className="mt-0.5 font-mono text-sm font-semibold text-[#E5ECF5]">
                             {selectedFunction.baseline_weight} (
                             {selectedFunction.baseline_share_pct.toFixed(2)}%)
                           </p>
+                          <p className="mt-0.5 font-mono text-[10px] text-[#8E9FB8]">
+                            Est. Time: ~{selectedFunction.baseline_est_ms ?? 0} ms
+                          </p>
                         </div>
                         <div className="rounded-lg border border-white/[0.06] bg-[#0B1221] p-3">
                           <span className="text-[10px] text-[#8E9FB8]">
-                            Commit B Weight
+                            Commit B Weight &amp; Share
                           </span>
                           <p className="mt-0.5 font-mono text-sm font-semibold text-[#E5ECF5]">
                             {selectedFunction.comparison_weight} (
                             {selectedFunction.comparison_share_pct.toFixed(2)}%)
+                          </p>
+                          <p className="mt-0.5 font-mono text-[10px] text-[#8E9FB8]">
+                            Est. Time: ~{selectedFunction.comparison_est_ms ?? 0} ms
                           </p>
                         </div>
                       </div>
