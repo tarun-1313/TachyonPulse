@@ -1,7 +1,7 @@
+
 import React, { useState } from "react";
 
 export default function DifferentialAnalysisPage() {
-
   // DAY 1: Commit selection
   const [commitA, setCommitA] = useState("commit-a");
   const [commitB, setCommitB] = useState("commit-b");
@@ -41,6 +41,71 @@ export default function DifferentialAnalysisPage() {
       bg: "#f3e8ff"
     }
   ];
+
+  // DAY 3: Function comparison data
+  const comparisonData = [
+    {
+      id: 1,
+      name: "fetchUserData()",
+      cpuA: 45,
+      cpuB: 30,
+      change: "-33.3%",
+      status: "Improved"
+    },
+    {
+      id: 2,
+      name: "processRequest()",
+      cpuA: 20,
+      cpuB: 35,
+      change: "+75%",
+      status: "Regressed"
+    },
+    {
+      id: 3,
+      name: "calculateTotal()",
+      cpuA: 0,
+      cpuB: 15,
+      change: "New",
+      status: "New"
+    },
+    {
+      id: 4,
+      name: "oldFunction()",
+      cpuA: 12,
+      cpuB: 0,
+      change: "Removed",
+      status: "Removed"
+    },
+    {
+      id: 5,
+      name: "databaseQuery()",
+      cpuA: 55,
+      cpuB: 40,
+      change: "-27.3%",
+      status: "Improved"
+    },
+    {
+      id: 6,
+      name: "validateInput()",
+      cpuA: 15,
+      cpuB: 25,
+      change: "+66.7%",
+      status: "Regressed"
+    }
+  ];
+
+  const getStatusStyle = (status) => {
+    switch (status) {
+      case "Improved":
+        return { background: "#dcfce7", color: "#15803d" };
+      case "Regressed":
+        return { background: "#fee2e2", color: "#b91c1c" };
+      case "New":
+        return { background: "#dbeafe", color: "#1d4ed8" };
+      default:
+        return { background: "#f1f5f9", color: "#475569" };
+    }
+  };
 
   return (
     <div style={styles.page}>
@@ -97,14 +162,8 @@ export default function DifferentialAnalysisPage() {
       {/* Selected commits */}
       <div style={styles.selectedBox}>
         <h3>Selected Commits</h3>
-
-        <p>
-          Commit A: <b>{commitA}</b>
-        </p>
-
-        <p>
-          Commit B: <b>{commitB}</b>
-        </p>
+        <p>Commit A: <b>{commitA}</b></p>
+        <p>Commit B: <b>{commitB}</b></p>
       </div>
 
       {/* DAY 2: Summary */}
@@ -116,11 +175,8 @@ export default function DifferentialAnalysisPage() {
         Overview of performance changes.
       </p>
 
-      {/* DAY 2: Four cards */}
       <div style={styles.cardContainer}>
-
         {summaryCards.map((card, index) => (
-
           <div
             key={index}
             style={{
@@ -128,11 +184,12 @@ export default function DifferentialAnalysisPage() {
               borderTop: `5px solid ${card.color}`
             }}
           >
-
-            <div style={{
-              ...styles.icon,
-              background: card.bg
-            }}>
+            <div
+              style={{
+                ...styles.icon,
+                background: card.bg
+              }}
+            >
               {card.icon}
             </div>
 
@@ -140,21 +197,95 @@ export default function DifferentialAnalysisPage() {
               {card.title}
             </h3>
 
-            <h1 style={{
-              ...styles.count,
-              color: card.color
-            }}>
+            <h1
+              style={{
+                ...styles.count,
+                color: card.color
+              }}
+            >
               {card.count}
             </h1>
 
             <p style={styles.description}>
               {card.description}
             </p>
-
           </div>
-
         ))}
+      </div>
 
+      {/* DAY 3: Function Comparison */}
+      <div style={styles.tableContainer}>
+
+        <h2 style={styles.sectionHeading}>
+          Function Comparison
+        </h2>
+
+        <p style={styles.subtitle}>
+          Compare function names, CPU usage, percentage
+          changes and performance status between commits.
+        </p>
+
+        <div style={{ overflowX: "auto" }}>
+          <table style={styles.table}>
+
+            <thead>
+              <tr>
+                <th style={styles.th}>Function Name</th>
+                <th style={styles.th}>Commit A CPU</th>
+                <th style={styles.th}>Commit B CPU</th>
+                <th style={styles.th}>Percentage Change</th>
+                <th style={styles.th}>Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {comparisonData.map((item) => (
+                <tr key={item.id}>
+
+                  <td style={styles.td}>
+                    <b>{item.name}</b>
+                  </td>
+
+                  <td style={styles.td}>
+                    {item.cpuA}%
+                  </td>
+
+                  <td style={styles.td}>
+                    {item.cpuB}%
+                  </td>
+
+                  <td
+                    style={{
+                      ...styles.td,
+                      fontWeight: "bold",
+                      color:
+                        item.status === "Improved"
+                          ? "#16a34a"
+                          : item.status === "Regressed"
+                          ? "#dc2626"
+                          : "#2563eb"
+                    }}
+                  >
+                    {item.change}
+                  </td>
+
+                  <td style={styles.td}>
+                    <span
+                      style={{
+                        ...styles.status,
+                        ...getStatusStyle(item.status)
+                      }}
+                    >
+                      {item.status}
+                    </span>
+                  </td>
+
+                </tr>
+              ))}
+            </tbody>
+
+          </table>
+        </div>
       </div>
 
     </div>
@@ -163,7 +294,6 @@ export default function DifferentialAnalysisPage() {
 
 // CSS styles
 const styles = {
-
   page: {
     padding: "30px",
     minHeight: "100vh",
@@ -180,7 +310,8 @@ const styles = {
 
   subtitle: {
     color: "#64748b",
-    marginBottom: "25px"
+    marginBottom: "25px",
+    lineHeight: "1.6"
   },
 
   commitContainer: {
@@ -259,6 +390,41 @@ const styles = {
   description: {
     fontSize: "13px",
     color: "#64748b"
-  }
+  },
 
+  tableContainer: {
+    background: "white",
+    padding: "25px",
+    borderRadius: "12px",
+    marginTop: "30px",
+    boxShadow: "0 3px 10px rgba(0,0,0,0.06)"
+  },
+
+  table: {
+    width: "100%",
+    borderCollapse: "collapse",
+    textAlign: "left",
+    minWidth: "700px"
+  },
+
+  th: {
+    background: "#f1f5f9",
+    padding: "15px",
+    borderBottom: "2px solid #cbd5e1",
+    fontSize: "14px"
+  },
+
+  td: {
+    padding: "15px",
+    borderBottom: "1px solid #e2e8f0",
+    fontSize: "14px"
+  },
+
+  status: {
+    display: "inline-block",
+    padding: "6px 12px",
+    borderRadius: "20px",
+    fontSize: "12px",
+    fontWeight: "bold"
+  }
 };
