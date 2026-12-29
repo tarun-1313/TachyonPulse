@@ -1,6 +1,10 @@
 """TachyonPulse Target Workload Simulator — independent FastAPI app (port 8001)."""
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import logging
+import os
+from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Query, status
 
@@ -14,6 +18,29 @@ from workloads.memory import clear_retained_memory, run_memory_workload
 
 SIMULATOR_VERSION = "1.0.0"
 
+logger = logging.getLogger("tachyonpulse.simulator")
+if not logger.handlers:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    )
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Log simulator startup and clean shutdown."""
+    logger.info(
+        "Simulator starting (pid=%s, profile=%s, mode=%s)",
+        os.getpid(),
+        os.getenv("TACHYONPULSE_PROFILE", "0"),
+        os.getenv("TACHYONPULSE_MODE", "off"),
+    )
+    try:
+        yield
+    finally:
+        logger.info("Simulator shutting down (pid=%s)", os.getpid())
+
+
 app = FastAPI(
     title="TachyonPulse Workload Simulator",
     version=SIMULATOR_VERSION,
@@ -21,6 +48,7 @@ app = FastAPI(
         "Local testing target that generates controlled CPU spikes, memory "
         "retention, concurrent asyncio tasks, and event-loop blocking."
     ),
+    lifespan=lifespan,
 )
 
 
