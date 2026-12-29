@@ -146,6 +146,7 @@ export default function FlameGraphsPage() {
     setPaused,
     lastUpdateAt,
     streamStats,
+    recentEvents,
     newlyObserved,
     wsError,
     reconnect,
@@ -494,75 +495,105 @@ export default function FlameGraphsPage() {
 
       {/* Live WebSocket Stream Status Bar */}
       {activeSession && !profileData?.is_imported && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#111C2D] px-4 py-3 text-xs">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#E5ECF5]">
-              <Radio
-                className={`h-3.5 w-3.5 ${
-                  connectionState === "streaming"
-                    ? "animate-pulse text-[#45D6C5]"
-                    : connectionState === "error"
-                      ? "text-[#F16D83]"
-                      : "text-[#648CFF]"
-                }`}
-              />
-              Live Stream (2s cadence):
-            </span>
-            <StatusBadge
-              label={
-                connectionState.charAt(0).toUpperCase() +
-                connectionState.slice(1)
-              }
-              variant={
-                connectionState === "streaming" || connectionState === "connected"
-                  ? "success"
-                  : connectionState === "connecting" ||
-                      connectionState === "reconnecting"
-                    ? "info"
-                    : connectionState === "error"
-                      ? "error"
-                      : "neutral"
-              }
-            />
-            {lastUpdateAt && (
-              <span className="text-[#8E9FB8]">
-                Last update: {new Date(lastUpdateAt).toLocaleTimeString()} ·{" "}
-                <span className="font-mono text-[#E5ECF5]">
-                  {streamStats.totalSamples || activeSession.total_samples} samples
-                </span>
+        <div className="space-y-2.5 rounded-xl border border-white/[0.07] bg-[#111C2D] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#E5ECF5]">
+                <Radio
+                  className={`h-3.5 w-3.5 ${
+                    connectionState === "streaming"
+                      ? "animate-pulse text-[#45D6C5]"
+                      : connectionState === "error"
+                        ? "text-[#F16D83]"
+                        : "text-[#648CFF]"
+                  }`}
+                />
+                Live Stream (2s cadence):
               </span>
-            )}
-            {wsError && <span className="text-[#F16D83]">{wsError}</span>}
+              <StatusBadge
+                label={
+                  connectionState.charAt(0).toUpperCase() +
+                  connectionState.slice(1)
+                }
+                variant={
+                  connectionState === "streaming" || connectionState === "connected"
+                    ? "success"
+                    : connectionState === "connecting" ||
+                        connectionState === "reconnecting"
+                      ? "info"
+                      : connectionState === "error"
+                        ? "error"
+                        : "neutral"
+                }
+              />
+              {lastUpdateAt && (
+                <span className="text-[#8E9FB8]">
+                  Last update: {new Date(lastUpdateAt).toLocaleTimeString()} ·{" "}
+                  <span className="font-mono text-[#E5ECF5]">
+                    {streamStats.totalSamples || activeSession.total_samples} samples
+                  </span>
+                  {streamStats.lastBatchCount > 0 && (
+                    <span className="ml-1.5 rounded bg-[#45D6C5]/15 px-1.5 py-0.5 font-mono text-[10px] text-[#45D6C5]">
+                      +{streamStats.lastBatchCount} batch
+                    </span>
+                  )}
+                  {streamStats.sequence > 0 && (
+                    <span className="ml-1.5 font-mono text-[10px] text-[#648CFF]">
+                      seq #{streamStats.sequence}
+                    </span>
+                  )}
+                </span>
+              )}
+              {wsError && <span className="text-[#F16D83]">{wsError}</span>}
+            </div>
+
+            <div className="flex items-center gap-2">
+              {isLiveStreamEnabled && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPaused((p) => !p)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
+                  >
+                    {paused ? (
+                      <>
+                        <Play className="h-3 w-3 text-[#45D6C5]" /> Resume
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="h-3 w-3 text-[#F5B85B]" /> Pause
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={reconnect}
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
+                  >
+                    <RotateCw className="h-3 w-3 text-[#648CFF]" /> Reconnect
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {isLiveStreamEnabled && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setPaused((p) => !p)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
+          {recentEvents.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2 text-[11px]">
+              <span className="text-[#8E9FB8]">Stream Feed:</span>
+              {recentEvents.map((ev) => (
+                <span
+                  key={ev.id}
+                  className="inline-flex items-center gap-1 rounded-md border border-white/[0.07] bg-[#0B1221] px-2 py-0.5 font-mono text-[10px] text-[#C5D1E3]"
                 >
-                  {paused ? (
-                    <>
-                      <Play className="h-3 w-3 text-[#45D6C5]" /> Resume
-                    </>
-                  ) : (
-                    <>
-                      <Pause className="h-3 w-3 text-[#F5B85B]" /> Pause
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={reconnect}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
-                >
-                  <RotateCw className="h-3 w-3 text-[#648CFF]" /> Reconnect
-                </button>
-              </>
-            )}
-          </div>
+                  <span className="text-[#45D6C5]">+{ev.count}</span>
+                  <span>{ev.topFunction}</span>
+                  <span className="text-[#6F829E]">
+                    ({new Date(ev.time).toLocaleTimeString()})
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
