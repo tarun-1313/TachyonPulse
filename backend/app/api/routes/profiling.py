@@ -668,6 +668,18 @@ def compare_profiling_snapshots(
     db: Session = Depends(get_db),
 ) -> ComparisonResponse:
     """Compare Commit A (baseline) vs Commit B (comparison) profiling snapshots."""
+    if payload.baseline_snapshot_id == payload.comparison_snapshot_id:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Commit A and Commit B must be different snapshots. Select two distinct snapshots to compare.",
+        )
+
+    if payload.comparison_mode not in {"cpu", "wait", "all"}:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="comparison_mode must be 'cpu', 'wait', or 'all'.",
+        )
+
     baseline = (
         db.query(ProfilingSnapshot)
         .filter(ProfilingSnapshot.id == payload.baseline_snapshot_id)
@@ -695,6 +707,7 @@ def compare_profiling_snapshots(
         baseline=baseline,
         comparison=comparison,
         regression_threshold_pct=payload.regression_threshold_pct,
+        comparison_mode=payload.comparison_mode,
     )
     return comparison_to_response(db, comp)
 
