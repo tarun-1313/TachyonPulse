@@ -24,7 +24,9 @@ export function useProfilingStream({
     threadCount: 0,
     taskCount: 0,
     lastBatchCount: 0,
+    sequence: 0,
   });
+  const [recentEvents, setRecentEvents] = useState([]);
   const [newlyObserved, setNewlyObserved] = useState([]);
   const [wsError, setWsError] = useState("");
   const [reconnectNonce, setReconnectNonce] = useState(0);
@@ -82,8 +84,24 @@ export function useProfilingStream({
           threadCount: meta.thread_count ?? 0,
           taskCount: meta.task_count ?? 0,
           lastBatchCount: batch.length,
+          sequence: meta.sequence ?? 0,
         });
         setLastUpdateAt(meta.timestamp || new Date().toISOString());
+        if (batch.length > 0) {
+          const topFn = batch[0]?.function || "sample";
+          setRecentEvents((prev) =>
+            [
+              {
+                id: `${meta.sequence || Date.now()}`,
+                seq: meta.sequence || 0,
+                count: batch.length,
+                topFunction: topFn,
+                time: meta.timestamp || new Date().toISOString(),
+              },
+              ...prev,
+            ].slice(0, 5)
+          );
+        }
       }
     }, REFRESH_CADENCE_MS);
 
@@ -150,6 +168,7 @@ export function useProfilingStream({
           threadCount: msg.thread_count ?? 0,
           taskCount: msg.task_count ?? 0,
           lastBatchCount: 0,
+          sequence: msg.sequence ?? 0,
         });
         setLastUpdateAt(msg.timestamp || new Date().toISOString());
         setConnectionState(msg.status === "running" ? "streaming" : "connected");
@@ -211,6 +230,7 @@ export function useProfilingStream({
     setPaused,
     lastUpdateAt,
     streamStats,
+    recentEvents,
     newlyObserved,
     wsError,
     reconnect,
