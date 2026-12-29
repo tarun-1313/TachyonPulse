@@ -14,6 +14,9 @@ class SnapshotFunctionAggregate(BaseModel):
     line_number: int = 0
     module_name: Optional[str] = None
     sample_weight: float = Field(..., ge=0.0)
+    cpu_weight: Optional[float] = Field(default=None, ge=0.0)
+    wait_weight: Optional[float] = Field(default=None, ge=0.0)
+    sample_category: Optional[str] = None
     normalized_share_pct: float = Field(..., ge=0.0)
     stack_context: Optional[str] = None
 
@@ -64,6 +67,7 @@ class CompareSnapshotsRequest(BaseModel):
     baseline_snapshot_id: int = Field(..., gt=0)
     comparison_snapshot_id: int = Field(..., gt=0)
     regression_threshold_pct: float = Field(default=5.0, ge=0.1, le=500.0)
+    comparison_mode: str = Field(default="cpu")
 
 
 class ComparisonResultItem(BaseModel):
@@ -78,6 +82,8 @@ class ComparisonResultItem(BaseModel):
     comparison_weight: float
     baseline_share_pct: float
     comparison_share_pct: float
+    baseline_est_ms: float = 0.0
+    comparison_est_ms: float = 0.0
     absolute_difference: float
     percentage_change: Optional[float] = None
     classification: str
@@ -107,6 +113,7 @@ class ComparisonResponse(BaseModel):
     baseline_commit_label: str
     comparison_commit_label: str
     regression_threshold_pct: float
+    comparison_mode: str = "cpu"
     comparison_status: str
     summary: ComparisonSummary
     results: List[ComparisonResultItem]
