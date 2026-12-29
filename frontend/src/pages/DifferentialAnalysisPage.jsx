@@ -22,6 +22,7 @@ import {
   YAxis,
 } from "recharts";
 import StatusBadge from "../components/common/StatusBadge";
+import StackTraceExplorer from "../components/dashboard/StackTraceExplorer";
 import { differentialService, profilingService } from "../services/api";
 
 const PAGE_SIZE = 10;
@@ -665,16 +666,11 @@ export default function DifferentialAnalysisPage() {
                         </div>
                       </div>
 
-                      {selectedFunction.stack_context && (
-                        <div className="rounded-lg border border-white/[0.06] bg-[#0B1221] p-3">
-                          <span className="text-[10px] text-[#8E9FB8]">
-                            Representative Stack Context
-                          </span>
-                          <p className="mt-1 break-all font-mono text-[11px] text-[#A78BFA]">
-                            {selectedFunction.stack_context}
-                          </p>
-                        </div>
-                      )}
+                      <StackTraceExplorer
+                        selectedFunction={selectedFunction}
+                        baselineLabel={comparisonResult.baseline_commit_label}
+                        comparisonLabel={comparisonResult.comparison_commit_label}
+                      />
                     </div>
                   ) : (
                     <div className="mt-6 text-xs text-[#8E9FB8]">
