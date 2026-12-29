@@ -69,6 +69,7 @@ function extractTopFunctions(node, map = new Map()) {
 export default function FlameGraphViewer({ flameTree, emptyMessage }) {
   const containerRef = useRef(null);
   const chartRef = useRef(null);
+  const totalValueRef = useRef(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [hoveredFrame, setHoveredFrame] = useState(null);
 
@@ -91,10 +92,15 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
 
     const width = containerRef.current.clientWidth || 900;
     const totalValue = flameTree.value || 1;
+    totalValueRef.current = totalValue;
 
     if (chartRef.current && containerRef.current.querySelector("svg")) {
-      // Smoothly update existing SVG in-place without clearing DOM (prevents blinking)
-      d3.select(containerRef.current).datum(flameTree).call(chartRef.current);
+      // Use d3-flame-graph's native update() to preserve zoom and animate widths smoothly
+      if (typeof chartRef.current.update === "function") {
+        chartRef.current.update(flameTree);
+      } else {
+        d3.select(containerRef.current).datum(flameTree).call(chartRef.current);
+      }
       return;
     }
 
@@ -106,10 +112,11 @@ export default function FlameGraphViewer({ flameTree, emptyMessage }) {
       .selfValue(false)
       .onHover((d) => {
         if (d?.data) {
+          const denom = totalValueRef.current || 1;
           setHoveredFrame({
             name: d.data.name,
             value: d.data.value,
-            pct: ((d.data.value / totalValue) * 100).toFixed(1),
+            pct: ((d.data.value / denom) * 100).toFixed(1),
             stackType: d.data.stackType || "frame",
             color: getFunctionColor(d.data.name, d.data.stackType),
           });
