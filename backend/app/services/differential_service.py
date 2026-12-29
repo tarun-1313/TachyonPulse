@@ -33,6 +33,34 @@ CLASSIFICATION_ORDER = {
     "REMOVED": 4,
 }
 
+WAIT_FUNCTION_MARKERS = {
+    "select",
+    "_poll",
+    "poll",
+    "wait",
+    "sleep",
+    "FutureIter",
+    "accept",
+    "recv",
+    "recv_into",
+    "epoll_wait",
+    "kqueue",
+}
+
+
+def _is_wait_sample(stack_type: str, function_name: str, call_stack: str) -> bool:
+    """Distinguish async/thread waiting samples from active CPU execution samples."""
+    if stack_type and stack_type.startswith("async"):
+        return True
+    fn_base = (function_name or "").split(":", 1)[0].strip()
+    if fn_base in WAIT_FUNCTION_MARKERS:
+        return True
+    if call_stack:
+        leaf = call_stack.split(";")[-1].split(":", 1)[0].strip()
+        if leaf in WAIT_FUNCTION_MARKERS:
+            return True
+    return False
+
 
 def _derive_module_name(filename: str) -> str:
     """Derive a readable module identifier from a source file path."""
@@ -68,9 +96,15 @@ def aggregate_samples_by_function(
                 "line_number": line,
                 "module_name": _derive_module_name(fname),
                 "sample_weight": 0.0,
+                "cpu_weight": 0.0,
+                "wait_weight": 0.0,
                 "stack_context": sample.call_stack or "",
             }
         buckets[key]["sample_weight"] += 1.0
+        if _is_wait_sample(sample.stack_type, fn, sample.call_stack or ""):
+            buckets[key]["wait_weight"] += 1.0
+        else:
+            buckets[key]["cpu_weight"] += 1.0
 
     total_weight = sum(b["sample_weight"] for b in buckets.values())
     aggregates: List[Dict[str, Any]] = []
@@ -133,6 +167,19 @@ def create_snapshot_record(
         for item in raw_items:
             w = float(item["sample_weight"])
             share = (w / total_weight * 100.0) if total_weight > 0 else 0.0
+            is_wait = item.get("sample_category") == "wait" or _is_wait_sample(
+                "os_thread", item["function_name"], item.get("stack_context") or ""
+            )
+            cpu_w = (
+                float(item["cpu_weight"])
+                if item.get("cpu_weight") is not None
+                else (0.0 if is_wait else w)
+            )
+            wait_w = (
+                float(item["wait_weight"])
+                if item.get("wait_weight") is not None
+                else (w if is_wait else 0.0)
+            )
             aggregates.append(
                 {
                     "function_name": item["function_name"],
@@ -140,6 +187,8 @@ def create_snapshot_record(
                     "line_number": int(item.get("line_number", 0)),
                     "module_name": item.get("module_name") or _derive_module_name(item["filename"]),
                     "sample_weight": w,
+                    "cpu_weight": cpu_w,
+                    "wait_weight": wait_w,
                     "normalized_share_pct": round(share, 4),
                     "stack_context": item.get("stack_context") or "",
                 }
@@ -206,27 +255,61 @@ def snapshot_to_detail(snapshot: ProfilingSnapshot) -> SnapshotDetailResponse:
     return SnapshotDetailResponse(**base.model_dump(), functions=funcs)
 
 
+def _extract_mode_weight(func_item: Dict[str, Any], comparison_mode: str) -> float:
+    """Select CPU-only, Wait-only, or combined weight for a function aggregate."""
+    total_w = float(func_item.get("sample_weight", 0.0))
+    if comparison_mode == "cpu":
+        if "cpu_weight" in func_item:
+            return float(func_item["cpu_weight"])
+        is_wait = _is_wait_sample(
+            "os_thread",
+            func_item.get("function_name", ""),
+            func_item.get("stack_context", ""),
+        )
+        return 0.0 if is_wait else total_w
+    if comparison_mode == "wait":
+        if "wait_weight" in func_item:
+            return float(func_item["wait_weight"])
+        is_wait = _is_wait_sample(
+            "os_thread",
+            func_item.get("function_name", ""),
+            func_item.get("stack_context", ""),
+        )
+        return total_w if is_wait else 0.0
+    return total_w
+
+
 def compare_snapshots(
     db: Session,
     baseline: ProfilingSnapshot,
     comparison: ProfilingSnapshot,
     regression_threshold_pct: float = 5.0,
+    comparison_mode: str = "cpu",
 ) -> ProfilingComparison:
     """
-    Compare Commit A (baseline) vs Commit B (comparison) using normalized CPU share (%)
+    Compare Commit A (baseline) vs Commit B (comparison) using normalized shares (%)
     so snapshots with different durations or sampling frequencies remain comparable.
+    Supports 'cpu' (active CPU samples), 'wait' (async/thread wait samples), and 'all'.
     """
+    mode = comparison_mode if comparison_mode in {"cpu", "wait", "all"} else "cpu"
     base_funcs = json.loads(baseline.aggregated_functions_json or "[]")
     comp_funcs = json.loads(comparison.aggregated_functions_json or "[]")
 
-    base_total = sum(float(f["sample_weight"]) for f in base_funcs)
-    comp_total = sum(float(f["sample_weight"]) for f in comp_funcs)
+    base_total = sum(_extract_mode_weight(f, mode) for f in base_funcs)
+    comp_total = sum(_extract_mode_weight(f, mode) for f in comp_funcs)
 
     warnings: List[str] = []
+    if mode == "cpu" and (
+        (base_funcs and base_total == 0) or (comp_funcs and comp_total == 0)
+    ):
+        warnings.append(
+            "One or both snapshots contain only async/thread-wait samples and 0 active CPU samples. "
+            "Switch to 'Execution / Wait' or 'All Samples' mode to inspect wait profiles."
+        )
     if baseline.profiling_mode != comparison.profiling_mode:
         warnings.append(
             f"Profiling modes differ ({baseline.profiling_mode} vs {comparison.profiling_mode}); "
-            "normalized CPU shares are shown for comparison."
+            "normalized shares are shown for comparison."
         )
     if (
         baseline.sampling_frequency > 0
@@ -235,10 +318,14 @@ def compare_snapshots(
     ):
         warnings.append(
             f"Sampling frequencies differ ({baseline.sampling_frequency} Hz vs "
-            f"{comparison.sampling_frequency} Hz); weights were normalized to CPU share (%)."
+            f"{comparison.sampling_frequency} Hz); weights were normalized to share (%)."
         )
-    if base_total == 0 or comp_total == 0:
+    if not base_funcs or not comp_funcs:
         warnings.append("One or both snapshots contain zero samples.")
+    elif 0 < baseline.total_samples < 10 or 0 < comparison.total_samples < 10:
+        warnings.append(
+            "Low sample count (<10 samples) in one or both snapshots; statistical confidence is limited."
+        )
 
     base_map: Dict[Tuple[str, str, int], Dict[str, Any]] = {}
     for f in base_funcs:
@@ -266,8 +353,10 @@ def compare_snapshots(
         b_item = base_map.get(key)
         c_item = comp_map.get(key)
 
-        b_weight = float(b_item["sample_weight"]) if b_item else 0.0
-        c_weight = float(c_item["sample_weight"]) if c_item else 0.0
+        b_weight = _extract_mode_weight(b_item, mode) if b_item else 0.0
+        c_weight = _extract_mode_weight(c_item, mode) if c_item else 0.0
+        if b_weight == 0.0 and c_weight == 0.0:
+            continue
 
         b_share = round((b_weight / base_total * 100.0), 4) if base_total > 0 else 0.0
         c_share = round((c_weight / comp_total * 100.0), 4) if comp_total > 0 else 0.0
@@ -326,6 +415,7 @@ def compare_snapshots(
     )
 
     summary = {
+        "comparison_mode": mode,
         "total_functions": len(rows_to_insert),
         "regressed": counts["REGRESSED"],
         "improved": counts["IMPROVED"],
@@ -365,6 +455,17 @@ def comparison_to_response(
         .first()
     )
     summary_dict = json.loads(comp.result_summary or "{}")
+    mode = summary_dict.pop("comparison_mode", "cpu")
+    base_ms_per_sample = (
+        1000.0 / baseline.sampling_frequency
+        if baseline and baseline.sampling_frequency > 0
+        else 250.0
+    )
+    comp_ms_per_sample = (
+        1000.0 / comparison.sampling_frequency
+        if comparison and comparison.sampling_frequency > 0
+        else 250.0
+    )
     sorted_results = sorted(
         comp.results,
         key=lambda r: (
@@ -372,6 +473,13 @@ def comparison_to_response(
             -abs(r.absolute_difference),
         ),
     )
+    serialized_results = []
+    for r in sorted_results:
+        item = ComparisonResultItem.model_validate(r)
+        item.baseline_est_ms = round(item.baseline_weight * base_ms_per_sample, 1)
+        item.comparison_est_ms = round(item.comparison_weight * comp_ms_per_sample, 1)
+        serialized_results.append(item)
+
     return ComparisonResponse(
         id=comp.id,
         baseline_snapshot_id=comp.baseline_snapshot_id,
@@ -379,8 +487,9 @@ def comparison_to_response(
         baseline_commit_label=baseline.commit_label if baseline else f"Snapshot #{comp.baseline_snapshot_id}",
         comparison_commit_label=comparison.commit_label if comparison else f"Snapshot #{comp.comparison_snapshot_id}",
         regression_threshold_pct=comp.regression_threshold_pct,
+        comparison_mode=mode,
         comparison_status=comp.comparison_status,
         summary=ComparisonSummary(**summary_dict),
-        results=[ComparisonResultItem.model_validate(r) for r in sorted_results],
+        results=serialized_results,
         created_at=comp.created_at,
     )
