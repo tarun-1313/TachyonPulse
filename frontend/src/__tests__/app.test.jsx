@@ -4,6 +4,9 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "../App";
 import DifferentialAnalysisPage from "../pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "../pages/FlameGraphsPage";
+import StackTraceExplorer, {
+  parseRepresentativeStack,
+} from "../components/dashboard/StackTraceExplorer";
 import WebsitesPage from "../pages/WebsitesPage";
 import OverviewPage from "../pages/OverviewPage";
 import { mergeSamplesIntoTree } from "../utils/flameTreeMerge";
@@ -451,5 +454,43 @@ describe("DifferentialAnalysisPage & Live Tree Merge", () => {
     ]);
     expect(tree.value).toBe(5);
     expect(newlyObserved).toContain("new_hot_fn:15");
+  });
+
+  it("parses and renders interactive StackTraceExplorer for async and empty stacks", () => {
+    const parsed = parseRepresentativeStack(
+      "[async] Task-7;request_handler:14;process_request:58;database_query:91",
+      {
+        function_name: "database_query",
+        filename: "app/db.py",
+        line_number: 91,
+        module_name: "app/db.py",
+        comparison_weight: 25,
+      }
+    );
+    expect(parsed.stackType).toBe("async");
+    expect(parsed.actorLabel).toBe("Task-7");
+    expect(parsed.frames).toHaveLength(3);
+    expect(parsed.frames[0].asyncState).toBe("suspended");
+    expect(parsed.frames[2].asyncState).toBe("active");
+
+    render(
+      <StackTraceExplorer
+        selectedFunction={{
+          function_name: "database_query",
+          filename: "app/db.py",
+          line_number: 91,
+          module_name: "app/db.py",
+          comparison_weight: 25,
+          stack_context:
+            "[async] Task-7;request_handler:14;process_request:58;database_query:91",
+        }}
+        baselineLabel="v1"
+        comparisonLabel="v2"
+      />
+    );
+    expect(screen.getByText("Stack Trace Explorer")).toBeInTheDocument();
+    expect(screen.getByText("Task-7")).toBeInTheDocument();
+    expect(screen.getByText("Active Leaf")).toBeInTheDocument();
+    expect(screen.getByText("app/db.py:91")).toBeInTheDocument();
   });
 });
