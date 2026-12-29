@@ -5,14 +5,16 @@ Activates ONLY when TACHYONPULSE_PROFILE=1 is set in the environment.
 Supports:
 - lightweight: minimal CPU/memory/thread telemetry (<2% overhead), dynamically
   upgrades when a UI profiling session is started for this agent.
-- async_aware: full OS thread + asyncio await-chain + blocking-call detection.
+- async_aware: full OS thread + thread-safe asyncio await-chain + blocking-call detection.
 - standard: OS thread stack sampling.
 """
 
 import asyncio
+import atexit
 from collections import deque
 import http.client
 import json
+import logging
 import os
 from pathlib import Path
 import platform
@@ -20,7 +22,7 @@ import socket
 import sys
 import threading
 import time
-from typing import Any, Deque, Dict, List, Optional
+from typing import Any, Deque, Dict, List, Optional, Set
 from urllib.parse import quote, urlparse
 
 if os.getenv("TACHYONPULSE_PROFILE") == "1":
@@ -30,8 +32,20 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
 
     import psutil
 
+    logger = logging.getLogger("tachyonpulse.profiler")
+    if not logger.handlers:
+        _handler = logging.StreamHandler()
+        _handler.setFormatter(
+            logging.Formatter(
+                "%(asctime)s | %(levelname)s | %(name)s | %(message)s"
+            )
+        )
+        logger.addHandler(_handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+
     class _InProcessProfiler:
-        """Low-overhead in-process profiler with bounded buffers and dynamic session attach."""
+        """Low-overhead in-process profiler with thread-safe async inspection and clean shutdown."""
 
         def __init__(self) -> None:
             self.backend_url = os.getenv(
@@ -60,20 +74,32 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
             self._sample_buffer: Deque[Dict[str, Any]] = deque(maxlen=2000)
             self._finding_buffer: Deque[Dict[str, Any]] = deque(maxlen=200)
             self._lock = threading.Lock()
+            self._stop_event = threading.Event()
             self._started = False
             self._registered = False
             self._sampler_started = False
             self._watchdog_started = False
-            self._sampling_enabled = self.mode == "async_aware" or self.mode == "standard"
+            self._sampling_enabled = self.mode in {"async_aware", "standard"}
             self._loop: Optional[asyncio.AbstractEventLoop] = None
             self._loop_thread_id: Optional[int] = None
             self._watchdog: Optional[Any] = None
+            self._sampler_thread: Optional[threading.Thread] = None
+            self._flusher_thread: Optional[threading.Thread] = None
+            self._profiler_thread_ids: Set[int] = set()
+            self._last_flush_err_log = 0.0
             self._proc = psutil.Process(os.getpid())
             self._proc.cpu_percent(interval=None)
 
             parsed = urlparse(self.backend_url)
             self._backend_host = parsed.hostname or "127.0.0.1"
             self._backend_port = parsed.port or 80
+
+            logger.info(
+                "Profiler initialized (agent=%s, mode=%s, backend=%s)",
+                self.agent_name,
+                self.mode,
+                self.backend_url,
+            )
 
         def _post_json(self, path: str, payload: Dict[str, Any]) -> None:
             conn = http.client.HTTPConnection(
@@ -121,30 +147,36 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
             self._watchdog = EventLoopBlockingWatchdog(
                 loop_thread_id=self._loop_thread_id,
                 pid=os.getpid(),
-                sample_interval_sec=0.005,
+                sample_interval_sec=0.01,
                 min_block_ms=25.0,
                 on_finding=self._enqueue_finding,
             )
             self._watchdog.start()
+            if self._watchdog._thread and self._watchdog._thread.ident:
+                self._profiler_thread_ids.add(self._watchdog._thread.ident)
             self._watchdog_started = True
+            logger.info("EventLoopBlockingWatchdog started for loop_tid=%s", self._loop_thread_id)
 
         def _ensure_sampler_started(self) -> None:
             if self._sampler_started:
                 return
             self._sampler_started = True
-            sampler = threading.Thread(
+            self._sampler_thread = threading.Thread(
                 target=self._sample_loop,
                 name="tachyonpulse-stack-sampler",
                 daemon=True,
             )
-            sampler.start()
+            self._sampler_thread.start()
+            logger.info("Stack sampler thread started (interval=%.2fs)", self.sample_interval)
 
         def attach_loop(self, loop: asyncio.AbstractEventLoop) -> None:
-            if self._started:
-                return
-            self._started = True
-            self._loop = loop
-            self._loop_thread_id = threading.get_ident()
+            with self._lock:
+                if self._started:
+                    return
+                self._started = True
+                self._stop_event.clear()
+                self._loop = loop
+                self._loop_thread_id = threading.get_ident()
 
             if self.mode == "async_aware":
                 self._ensure_watchdog_started()
@@ -152,41 +184,88 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
             elif self.mode == "standard":
                 self._ensure_sampler_started()
 
-            flusher = threading.Thread(
+            self._flusher_thread = threading.Thread(
                 target=self._flush_loop,
                 name="tachyonpulse-telemetry-flusher",
                 daemon=True,
             )
-            flusher.start()
+            self._flusher_thread.start()
+            logger.info("Profiler attached to asyncio loop (tid=%s)", self._loop_thread_id)
+
+        def shutdown(self) -> None:
+            """Cleanly stop all background profiler threads and watchdog."""
+            if not self._started:
+                return
+            self._stop_event.set()
+            if self._watchdog is not None:
+                try:
+                    self._watchdog.stop()
+                except Exception as exc:
+                    logger.warning("Error stopping watchdog: %s", exc)
+            for t in (self._sampler_thread, self._flusher_thread):
+                if t is not None and t.is_alive() and t.ident != threading.get_ident():
+                    t.join(timeout=1.0)
+            self._started = False
+            logger.info("Profiler shutdown complete (agent=%s)", self.agent_name)
 
         def _enqueue_finding(self, finding: Dict[str, Any]) -> None:
             with self._lock:
                 self._finding_buffer.append(finding)
 
-        def _sample_loop(self) -> None:
+        def _collect_async_threadsafe(self) -> List[Dict[str, Any]]:
+            """
+            Schedule async task introspection onto the event loop's own thread
+            with a bounded 50ms wait so asyncio internals are never mutated cross-thread
+            and a blocked event loop never stalls the sampler.
+            """
+            loop = self._loop
+            if loop is None or loop.is_closed():
+                return []
+
             from profiler.async_walker import collect_async_task_stacks
+
+            result_holder: List[Dict[str, Any]] = []
+            done_evt = threading.Event()
+
+            def _on_loop() -> None:
+                try:
+                    if not loop.is_closed():
+                        result_holder.extend(collect_async_task_stacks(loop))
+                except Exception as exc:
+                    logger.debug("Async task inspection warning: %s", exc)
+                finally:
+                    done_evt.set()
+
+            try:
+                loop.call_soon_threadsafe(_on_loop)
+            except RuntimeError:
+                return []
+
+            done_evt.wait(timeout=0.05)
+            return result_holder
+
+        def _sample_loop(self) -> None:
             from profiler.thread_sampler import collect_os_thread_stacks
 
-            exclude = {threading.get_ident()}
-            while True:
+            tid = threading.get_ident()
+            self._profiler_thread_ids.add(tid)
+
+            while not self._stop_event.is_set():
                 if self._sampling_enabled:
                     try:
+                        exclude = set(self._profiler_thread_ids) | {tid}
                         os_samples = collect_os_thread_stacks(
                             exclude_thread_ids=exclude
                         )
                         async_samples: List[Dict[str, Any]] = []
-                        if (
-                            self._active_mode == "async_aware"
-                            and self._loop is not None
-                            and not self._loop.is_closed()
-                        ):
-                            async_samples = collect_async_task_stacks(self._loop)
+                        if self._active_mode == "async_aware":
+                            async_samples = self._collect_async_threadsafe()
                         with self._lock:
                             for item in os_samples + async_samples:
                                 self._sample_buffer.append(item)
-                    except Exception:
-                        pass
-                time.sleep(self.sample_interval)
+                    except Exception as exc:
+                        logger.warning("Stack sample collection error: %s", exc)
+                self._stop_event.wait(self.sample_interval)
 
         def _sync_active_session(self) -> None:
             """Check backend for a UI-started or stopped profiling session."""
@@ -198,18 +277,23 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
                     f"/api/v1/profiling/sessions/active?agent_name={encoded_name}"
                 )
                 if active and isinstance(active, dict) and active.get("id"):
-                    self.session_id = int(active["id"])
+                    new_sid = int(active["id"])
+                    if new_sid != self.session_id:
+                        logger.info("Attached to profiling session #%s (%s)", new_sid, active.get("profiling_mode"))
+                    self.session_id = new_sid
                     self._active_mode = active.get("profiling_mode", "async_aware")
                     self._sampling_enabled = True
                     self._ensure_sampler_started()
                     if self._active_mode == "async_aware":
                         self._ensure_watchdog_started()
                 else:
+                    if self.session_id is not None:
+                        logger.info("Profiling session #%s completed", self.session_id)
                     self.session_id = None
                     self._active_mode = self.mode
                     self._sampling_enabled = self.mode in {"async_aware", "standard"}
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Session sync check skipped: %s", exc)
 
         def _ensure_registered(self) -> None:
             if self._registered:
@@ -225,14 +309,19 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
                     },
                 )
                 self._registered = True
-            except Exception:
-                pass
+                logger.info("Agent registered with backend (%s)", self.agent_name)
+            except Exception as exc:
+                now = time.monotonic()
+                if now - self._last_flush_err_log > 15.0:
+                    logger.warning("Agent registration pending (%s): %s", self.backend_url, exc)
+                    self._last_flush_err_log = now
 
         def _flush_loop(self) -> None:
+            tid = threading.get_ident()
+            self._profiler_thread_ids.add(tid)
             self._ensure_registered()
 
-            while True:
-                time.sleep(self.flush_interval)
+            while not self._stop_event.wait(self.flush_interval):
                 try:
                     self._ensure_registered()
                     self._sync_active_session()
@@ -280,14 +369,24 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
                                     **finding,
                                 },
                             )
-                except Exception:
-                    pass
+                except Exception as exc:
+                    now = time.monotonic()
+                    if now - self._last_flush_err_log > 15.0:
+                        logger.warning("Telemetry flush failed: %s", exc)
+                        self._last_flush_err_log = now
 
     _profiler = _InProcessProfiler()
     _orig_run_forever = asyncio.BaseEventLoop.run_forever
+    _orig_close = asyncio.BaseEventLoop.close
 
     def _patched_run_forever(self: asyncio.BaseEventLoop, *args: Any, **kwargs: Any) -> Any:
         _profiler.attach_loop(self)
         return _orig_run_forever(self, *args, **kwargs)
 
+    def _patched_close(self: asyncio.BaseEventLoop, *args: Any, **kwargs: Any) -> Any:
+        _profiler.shutdown()
+        return _orig_close(self, *args, **kwargs)
+
     asyncio.BaseEventLoop.run_forever = _patched_run_forever  # type: ignore[method-assign]
+    asyncio.BaseEventLoop.close = _patched_close  # type: ignore[method-assign]
+    atexit.register(_profiler.shutdown)
