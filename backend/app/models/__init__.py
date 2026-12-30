@@ -3,6 +3,16 @@
 from app.models.agent import Agent
 from app.models.agent_metric import AgentMetric
 from app.models.alert import Alert
+from app.models.apm import (
+    AlertRule,
+    ApmService,
+    Incident,
+    IncidentEvent,
+    PerformanceRecommendation,
+    ServiceDependency,
+    Span,
+    Trace,
+)
 from app.models.monitoring_result import MonitoringResult
 from app.models.profiling import (
     BlockingFinding,
@@ -30,4 +40,12 @@ __all__ = [
     "ProfilingSnapshot",
     "ProfilingComparison",
     "ProfilingComparisonResult",
+    "ApmService",
+    "ServiceDependency",
+    "Trace",
+    "Span",
+    "AlertRule",
+    "Incident",
+    "IncidentEvent",
+    "PerformanceRecommendation",
 ]
