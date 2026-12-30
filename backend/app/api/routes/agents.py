@@ -21,6 +21,7 @@ from app.schemas.agent import (
     LocalChecksBatch,
 )
 from app.schemas.website import WebsiteResponse
+from app.services.apm_service import evaluate_metric_against_rules
 from app.services.monitor_service import (
     record_check_result,
     refresh_agent_connection_states,
@@ -197,6 +198,34 @@ def ingest_agent_metrics(
 
     db.commit()
     db.refresh(metric)
+
+    # Evaluate intelligent APM alert rules for agent telemetry
+    evaluate_metric_against_rules(
+        db=db,
+        metric="cpu_percent",
+        metric_value=float(payload.cpu_percent),
+        affected_app=agent.name,
+        agent_id=agent.id,
+        context_detail=f"Agent {agent.name} reported CPU {payload.cpu_percent:.1f}%",
+    )
+    evaluate_metric_against_rules(
+        db=db,
+        metric="memory_mb",
+        metric_value=float(payload.memory_mb),
+        affected_app=agent.name,
+        agent_id=agent.id,
+        context_detail=f"Agent {agent.name} reported RSS memory {payload.memory_mb:.1f} MB",
+    )
+    if payload.event_loop_delay_ms is not None:
+        evaluate_metric_against_rules(
+            db=db,
+            metric="event_loop_delay_ms",
+            metric_value=float(payload.event_loop_delay_ms),
+            affected_app=agent.name,
+            agent_id=agent.id,
+            context_detail=f"Agent {agent.name} event-loop lag {payload.event_loop_delay_ms:.1f} ms",
+        )
+
     return metric
 
 
