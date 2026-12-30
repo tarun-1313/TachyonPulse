@@ -2,11 +2,16 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "../App";
+import AlertsPage from "../pages/AlertsPage";
 import DifferentialAnalysisPage from "../pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "../pages/FlameGraphsPage";
+import IncidentsPage from "../pages/IncidentsPage";
 import StackTraceExplorer, {
   parseRepresentativeStack,
 } from "../components/dashboard/StackTraceExplorer";
+import RecommendationsPage from "../pages/RecommendationsPage";
+import ServiceMapPage from "../pages/ServiceMapPage";
+import TracingPage from "../pages/TracingPage";
 import WebsitesPage from "../pages/WebsitesPage";
 import OverviewPage from "../pages/OverviewPage";
 import { mergeSamplesIntoTree } from "../utils/flameTreeMerge";
@@ -492,5 +497,159 @@ describe("DifferentialAnalysisPage & Live Tree Merge", () => {
     expect(screen.getByText("Task-7")).toBeInTheDocument();
     expect(screen.getByText("Active Leaf")).toBeInTheDocument();
     expect(screen.getByText("app/db.py:91")).toBeInTheDocument();
+  });
+});
+
+describe("Advanced APM Pages", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders ServiceMapPage with observed nodes and edges", async () => {
+    apiModule.apmService.getServiceMap = vi.fn().mockResolvedValue({
+      nodes: [
+        {
+          id: 1,
+          service_key: "python_app:orders-api",
+          name: "orders-api",
+          service_type: "python_app",
+          health_status: "healthy",
+          request_count: 15,
+          error_count: 0,
+          error_rate_pct: 0,
+          avg_response_ms: 42.3,
+          last_observed_at: "2026-12-30T12:00:00Z",
+        },
+        {
+          id: 2,
+          service_key: "database:postgres-orders",
+          name: "postgres-orders",
+          service_type: "database",
+          health_status: "degraded",
+          request_count: 15,
+          error_count: 1,
+          error_rate_pct: 6.67,
+          avg_response_ms: 185.0,
+          last_observed_at: "2026-12-30T12:00:00Z",
+        },
+      ],
+      edges: [
+        {
+          id: 10,
+          source_service_id: 1,
+          target_service_id: 2,
+          source_name: "orders-api",
+          target_name: "postgres-orders",
+          protocol: "db",
+          request_count: 15,
+          error_count: 1,
+          avg_response_ms: 185.0,
+          last_observed_at: "2026-12-30T12:00:00Z",
+        },
+      ],
+    });
+
+    render(<ServiceMapPage />);
+    await waitFor(() => {
+      expect(screen.getByText("Application Service Map")).toBeInTheDocument();
+    });
+    expect(screen.getAllByText("orders-api").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/orders-api → postgres-orders/)).toBeInTheDocument();
+  });
+
+  it("renders TracingPage waterfall and span inspector", async () => {
+    apiModule.apmService.listTraces = vi.fn().mockResolvedValue([
+      {
+        id: 1,
+        trace_id: "trace-xyz-999",
+        root_operation: "GET /api/orders",
+        http_method: "GET",
+        http_route: "/api/orders",
+        status_code: 200,
+        duration_ms: 110.5,
+        has_error: false,
+        span_count: 2,
+        started_at: "2026-12-30T12:00:00Z",
+        ended_at: "2026-12-30T12:00:00Z",
+      },
+    ]);
+    apiModule.apmService.getTraceDetail = vi.fn().mockResolvedValue({
+      id: 1,
+      trace_id: "trace-xyz-999",
+      root_operation: "GET /api/orders",
+      duration_ms: 110.5,
+      has_error: false,
+      spans: [
+        {
+          id: 1,
+          trace_id: "trace-xyz-999",
+          span_id: "s1",
+          parent_span_id: null,
+          service_name: "orders-api",
+          operation_name: "GET /api/orders",
+          span_kind: "server",
+          status: "ok",
+          line_number: 0,
+          start_offset_ms: 0,
+          duration_ms: 110.5,
+          attributes: { authorization: "[REDACTED]" },
+        },
+      ],
+    });
+
+    render(<TracingPage />);
+    await waitFor(() => {
+      expect(screen.getByText("Distributed Request Tracing")).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByText("trace-xyz-999")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Span Inspector/)).toBeInTheDocument();
+  });
+
+  it("renders IncidentsPage and RecommendationsPage cleanly", async () => {
+    apiModule.apmService.listIncidents = vi.fn().mockResolvedValue([
+      {
+        id: 7,
+        title: "High CPU on worker-1",
+        description: "CPU reached 91.2%",
+        severity: "critical",
+        affected_app: "worker-1",
+        triggered_metric: "cpu_percent",
+        metric_value: 91.2,
+        status: "open",
+        occurrence_count: 3,
+        events: [],
+      },
+    ]);
+    apiModule.apmService.listAlertRules = vi.fn().mockResolvedValue([]);
+    apiModule.apmService.listRecommendations = vi.fn().mockResolvedValue([
+      {
+        id: 3,
+        category: "AsyncIO",
+        severity: "critical",
+        title: "Blocking sleep inside async route",
+        summary: "Detected 50ms time.sleep() blocking the event loop.",
+        affected_function: "blocking_endpoint",
+        filename: "simulator/app.py",
+        line_number: 99,
+        confidence: "high",
+        finding_type: "blocking_sleep_in_async",
+        status: "active",
+        investigation_steps: ["Replace time.sleep with await asyncio.sleep()."],
+      },
+    ]);
+
+    render(<IncidentsPage />);
+    await waitFor(() => {
+      expect(screen.getByText("High CPU on worker-1")).toBeInTheDocument();
+    });
+
+    render(<RecommendationsPage />);
+    await waitFor(() => {
+      expect(
+        screen.getByText("Blocking sleep inside async route")
+      ).toBeInTheDocument();
+    });
   });
 });
