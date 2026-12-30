@@ -150,3 +150,73 @@ export const differentialService = {
     return response.data;
   },
 };
+
+export const apmService = {
+  async getServiceMap() {
+    const response = await apiClient.get("/api/v1/apm/service-map");
+    return response.data;
+  },
+  async listTraces(params = {}) {
+    const response = await apiClient.get("/api/v1/apm/traces", { params });
+    return response.data;
+  },
+  async getTraceDetail(traceId) {
+    const response = await apiClient.get(`/api/v1/apm/traces/${traceId}`);
+    return response.data;
+  },
+  async listAlertRules() {
+    const response = await apiClient.get("/api/v1/apm/alert-rules");
+    return response.data;
+  },
+  async createAlertRule(payload) {
+    const response = await apiClient.post("/api/v1/apm/alert-rules", payload);
+    return response.data;
+  },
+  async updateAlertRule(ruleId, payload) {
+    const response = await apiClient.patch(
+      `/api/v1/apm/alert-rules/${ruleId}`,
+      payload
+    );
+    return response.data;
+  },
+  async deleteAlertRule(ruleId) {
+    await apiClient.delete(`/api/v1/apm/alert-rules/${ruleId}`);
+  },
+  async listIncidents(statusFilter = null) {
+    const params = statusFilter ? { status_filter: statusFilter } : {};
+    const response = await apiClient.get("/api/v1/apm/incidents", { params });
+    return response.data;
+  },
+  async updateIncidentStatus(incidentId, payload) {
+    const response = await apiClient.post(
+      `/api/v1/apm/incidents/${incidentId}/status`,
+      payload
+    );
+    return response.data;
+  },
+  async addIncidentNote(incidentId, payload) {
+    const response = await apiClient.post(
+      `/api/v1/apm/incidents/${incidentId}/notes`,
+      payload
+    );
+    return response.data;
+  },
+  async listRecommendations(statusFilter = null) {
+    const params = statusFilter ? { status_filter: statusFilter } : {};
+    const response = await apiClient.get("/api/v1/apm/recommendations", {
+      params,
+    });
+    return response.data;
+  },
+  async analyzeRecommendations() {
+    const response = await apiClient.post("/api/v1/apm/recommendations/analyze");
+    return response.data;
+  },
+  async updateRecommendationStatus(recId, payload) {
+    const response = await apiClient.post(
+      `/api/v1/apm/recommendations/${recId}/status`,
+      payload
+    );
+    return response.data;
+  },
+};
