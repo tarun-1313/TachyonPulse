@@ -5,11 +5,15 @@ import { useBackendHealth } from "./hooks/useBackendHealth";
 import AlertsPage from "./pages/AlertsPage";
 import DifferentialAnalysisPage from "./pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "./pages/FlameGraphsPage";
+import IncidentsPage from "./pages/IncidentsPage";
 import LandingPage from "./pages/LandingPage";
 import OverviewPage from "./pages/OverviewPage";
 import PythonProfilerPage from "./pages/PythonProfilerPage";
+import RecommendationsPage from "./pages/RecommendationsPage";
 import ReportsPage from "./pages/ReportsPage";
+import ServiceMapPage from "./pages/ServiceMapPage";
 import SettingsPage from "./pages/SettingsPage";
+import TracingPage from "./pages/TracingPage";
 import WebsitesPage from "./pages/WebsitesPage";
 
 export default function App() {
@@ -42,6 +46,22 @@ export default function App() {
           <Route
             path="/differential"
             element={<DifferentialAnalysisPage />}
+          />
+          <Route
+            path="/service-map"
+            element={<ServiceMapPage searchQuery={searchQuery} />}
+          />
+          <Route
+            path="/tracing"
+            element={<TracingPage searchQuery={searchQuery} />}
+          />
+          <Route
+            path="/incidents"
+            element={<IncidentsPage searchQuery={searchQuery} />}
+          />
+          <Route
+            path="/recommendations"
+            element={<RecommendationsPage searchQuery={searchQuery} />}
           />
           <Route
             path="/alerts"
