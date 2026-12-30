@@ -369,6 +369,14 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
                                     **finding,
                                 },
                             )
+
+                    try:
+                        from apm_tracer import pop_completed_traces
+                        for trace_item in pop_completed_traces():
+                            trace_item.setdefault("agent_name", self.agent_name)
+                            self._post_json("/api/v1/apm/traces", trace_item)
+                    except Exception:
+                        pass
                 except Exception as exc:
                     now = time.monotonic()
                     if now - self._last_flush_err_log > 15.0:
