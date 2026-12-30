@@ -1,0 +1,914 @@
+"""Unified APM service: Service Map topology, Distributed Tracing, Intelligent Alerts & AI Recommendations."""
+
+from datetime import timedelta
+import json
+import logging
+from typing import Any, Dict, List, Optional, Tuple
+
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from app.models.agent import Agent
+from app.models.agent_metric import AgentMetric
+from app.models.alert import Alert
+from app.models.apm import (
+    AlertRule,
+    ApmService,
+    Incident,
+    IncidentEvent,
+    PerformanceRecommendation,
+    ServiceDependency,
+    Span,
+    Trace,
+)
+from app.models.profiling import (
+    BlockingFinding,
+    ProfilingComparison,
+    ProfilingComparisonResult,
+    ProfilingSession,
+    StackSample,
+)
+from app.models.website import Website
+from app.schemas.apm import (
+    RecommendationResponse,
+    ServiceDependencyResponse,
+    ServiceMapResponse,
+    ServiceNodeResponse,
+    SpanResponse,
+    TraceDetailResponse,
+    TraceIngestRequest,
+    TraceSummaryResponse,
+)
+from app.services.monitor_service import utc_now
+
+logger = logging.getLogger("tachyonpulse.apm")
+
+SENSITIVE_ATTR_KEYS = {
+    "authorization",
+    "cookie",
+    "set-cookie",
+    "x-agent-token",
+    "x-api-key",
+    "password",
+    "secret",
+    "token",
+}
+
+
+def sanitize_attributes(attrs: Dict[str, Any]) -> Dict[str, Any]:
+    """Strip sensitive headers, tokens, or secrets from span attributes."""
+    clean: Dict[str, Any] = {}
+    for k, v in (attrs or {}).items():
+        if str(k).strip().lower() in SENSITIVE_ATTR_KEYS:
+            clean[k] = "[REDACTED]"
+        else:
+            clean[k] = v
+    return clean
+
+
+def _upsert_service(
+    db: Session,
+    service_key: str,
+    name: str,
+    service_type: str,
+    agent_id: Optional[int] = None,
+    duration_ms: Optional[float] = None,
+    is_error: bool = False,
+) -> ApmService:
+    now = utc_now()
+    svc = db.query(ApmService).filter(ApmService.service_key == service_key).first()
+    if svc is None:
+        svc = ApmService(
+            service_key=service_key,
+            name=name,
+            service_type=service_type,
+            agent_id=agent_id,
+            health_status="unhealthy" if is_error else "healthy",
+            request_count=1 if duration_ms is not None else 0,
+            error_count=1 if is_error else 0,
+            avg_response_ms=round(float(duration_ms), 2) if duration_ms is not None else 0.0,
+            last_observed_at=now,
+        )
+        db.add(svc)
+        db.flush()
+    else:
+        if agent_id is not None:
+            svc.agent_id = agent_id
+        svc.last_observed_at = now
+        if duration_ms is not None:
+            prev_n = svc.request_count
+            new_n = prev_n + 1
+            svc.avg_response_ms = round(
+                ((svc.avg_response_ms * prev_n) + float(duration_ms)) / new_n, 2
+            )
+            svc.request_count = new_n
+            if is_error:
+                svc.error_count += 1
+            err_rate = (svc.error_count / new_n) * 100.0
+            if err_rate >= 25.0:
+                svc.health_status = "unhealthy"
+            elif err_rate >= 5.0 or svc.avg_response_ms >= 500.0:
+                svc.health_status = "degraded"
+            else:
+                svc.health_status = "healthy"
+    return svc
+
+
+def _upsert_dependency(
+    db: Session,
+    source_id: int,
+    target_id: int,
+    protocol: str,
+    duration_ms: float,
+    is_error: bool,
+) -> None:
+    if source_id == target_id:
+        return
+    now = utc_now()
+    edge = (
+        db.query(ServiceDependency)
+        .filter(
+            ServiceDependency.source_service_id == source_id,
+            ServiceDependency.target_service_id == target_id,
+            ServiceDependency.protocol == protocol,
+        )
+        .first()
+    )
+    if edge is None:
+        edge = ServiceDependency(
+            source_service_id=source_id,
+            target_service_id=target_id,
+            protocol=protocol,
+            request_count=1,
+            error_count=1 if is_error else 0,
+            avg_response_ms=round(float(duration_ms), 2),
+            last_observed_at=now,
+        )
+        db.add(edge)
+    else:
+        prev_n = edge.request_count
+        new_n = prev_n + 1
+        edge.avg_response_ms = round(
+            ((edge.avg_response_ms * prev_n) + float(duration_ms)) / new_n, 2
+        )
+        edge.request_count = new_n
+        if is_error:
+            edge.error_count += 1
+        edge.last_observed_at = now
+
+
+def sync_services_from_platform(db: Session) -> None:
+    """Sync connected/disconnected Agents and monitored Websites into ApmService nodes."""
+    for agent in db.query(Agent).all():
+        key = f"app:{agent.name}"
+        svc = db.query(ApmService).filter(ApmService.service_key == key).first()
+        if svc is None:
+            svc = ApmService(
+                service_key=key,
+                name=agent.name,
+                service_type="python_app",
+                agent_id=agent.id,
+                health_status="healthy" if agent.status == "connected" else "disconnected",
+                last_observed_at=agent.last_seen_at or utc_now(),
+            )
+            db.add(svc)
+        else:
+            svc.agent_id = agent.id
+            if agent.status != "connected":
+                svc.health_status = "disconnected"
+            elif svc.health_status == "disconnected":
+                svc.health_status = "healthy"
+
+    for site in db.query(Website).all():
+        key = f"website:{site.id}"
+        svc = db.query(ApmService).filter(ApmService.service_key == key).first()
+        status = (
+            "healthy"
+            if site.status == "online"
+            else "unhealthy"
+            if site.status in {"offline", "dns_failed", "error"}
+            else "degraded"
+        )
+        if svc is None:
+            db.add(
+                ApmService(
+                    service_key=key,
+                    name=site.name,
+                    service_type="website",
+                    health_status=status,
+                    avg_response_ms=float(site.last_response_time_ms or 0.0),
+                    last_observed_at=site.last_checked_at or site.created_at or utc_now(),
+                )
+            )
+        else:
+            svc.name = site.name
+            svc.health_status = status
+            if site.last_response_time_ms is not None:
+                svc.avg_response_ms = float(site.last_response_time_ms)
+    db.flush()
+
+
+def get_service_map(db: Session) -> ServiceMapResponse:
+    """Return observed service nodes and directed dependency edges."""
+    sync_services_from_platform(db)
+    db.commit()
+
+    nodes = db.query(ApmService).order_by(ApmService.name.asc()).all()
+    node_map = {n.id: n for n in nodes}
+    edges = db.query(ServiceDependency).all()
+
+    node_items = [
+        ServiceNodeResponse(
+            id=n.id,
+            service_key=n.service_key,
+            name=n.name,
+            service_type=n.service_type,
+            agent_id=n.agent_id,
+            health_status=n.health_status,
+            request_count=n.request_count,
+            error_count=n.error_count,
+            error_rate_pct=round(
+                (n.error_count / n.request_count) * 100.0, 2
+            )
+            if n.request_count > 0
+            else 0.0,
+            avg_response_ms=n.avg_response_ms,
+            last_observed_at=n.last_observed_at,
+        )
+        for n in nodes
+    ]
+
+    edge_items = [
+        ServiceDependencyResponse(
+            id=e.id,
+            source_service_id=e.source_service_id,
+            target_service_id=e.target_service_id,
+            source_name=node_map[e.source_service_id].name
+            if e.source_service_id in node_map
+            else f"Service #{e.source_service_id}",
+            target_name=node_map[e.target_service_id].name
+            if e.target_service_id in node_map
+            else f"Service #{e.target_service_id}",
+            protocol=e.protocol,
+            request_count=e.request_count,
+            error_count=e.error_count,
+            avg_response_ms=e.avg_response_ms,
+            last_observed_at=e.last_observed_at,
+        )
+        for e in edges
+        if e.source_service_id in node_map and e.target_service_id in node_map
+    ]
+    return ServiceMapResponse(nodes=node_items, edges=edge_items)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2: Distributed Request Tracing
+# ---------------------------------------------------------------------------
+
+
+def ingest_trace(db: Session, payload: TraceIngestRequest) -> Trace:
+    """Persist a distributed trace, its spans, and update observed Service Map topology."""
+    now = utc_now()
+    agent: Optional[Agent] = None
+    if payload.agent_name:
+        agent = db.query(Agent).filter(Agent.name == payload.agent_name).first()
+
+    root_svc = _upsert_service(
+        db,
+        service_key=f"app:{payload.service_name}",
+        name=payload.service_name,
+        service_type="python_app",
+        agent_id=agent.id if agent else None,
+        duration_ms=payload.duration_ms,
+        is_error=payload.has_error,
+    )
+
+    trace = db.query(Trace).filter(Trace.trace_id == payload.trace_id).first()
+    if trace is None:
+        trace = Trace(
+            trace_id=payload.trace_id,
+            service_id=root_svc.id,
+            agent_id=agent.id if agent else None,
+            root_operation=payload.root_operation,
+            http_method=payload.http_method,
+            http_route=payload.http_route,
+            status_code=payload.status_code,
+            duration_ms=payload.duration_ms,
+            has_error=payload.has_error,
+            error_message=payload.error_message,
+            started_at=payload.started_at or now,
+            ended_at=payload.ended_at or now,
+        )
+        db.add(trace)
+        db.flush()
+
+    span_service_by_id: Dict[str, int] = {}
+    created_spans: List[Tuple[Span, Any]] = []
+
+    for sp in payload.spans:
+        svc_type = sp.service_type
+        if sp.span_kind == "db":
+            svc_type = "database"
+        elif sp.span_kind == "client":
+            svc_type = "external_http"
+        elif sp.span_kind == "server" and sp.service_name != payload.service_name:
+            svc_type = "api_endpoint"
+
+        svc_key = f"{svc_type}:{sp.service_name}"
+        if sp.service_name == payload.service_name and svc_type == "python_app":
+            sp_svc = root_svc
+        else:
+            sp_svc = _upsert_service(
+                db,
+                service_key=svc_key,
+                name=sp.service_name,
+                service_type=svc_type,
+                duration_ms=sp.duration_ms,
+                is_error=(sp.status == "error"),
+            )
+
+        span_service_by_id[sp.span_id] = sp_svc.id
+        sanitized_attrs = sanitize_attributes(sp.attributes)
+
+        span_row = Span(
+            trace_id=trace.trace_id,
+            span_id=sp.span_id,
+            parent_span_id=sp.parent_span_id,
+            service_id=sp_svc.id,
+            service_name=sp.service_name,
+            operation_name=sp.operation_name,
+            span_kind=sp.span_kind,
+            status=sp.status,
+            error_message=sp.error_message,
+            filename=sp.filename,
+            line_number=sp.line_number,
+            start_offset_ms=sp.start_offset_ms,
+            duration_ms=sp.duration_ms,
+            started_at=sp.started_at or now,
+            ended_at=sp.ended_at or now,
+            attributes_json=json.dumps(sanitized_attrs),
+        )
+        db.add(span_row)
+        created_spans.append((span_row, sp))
+
+    # Build real directed dependencies from parent-child span relationships
+    for span_row, sp in created_spans:
+        parent_svc_id = (
+            span_service_by_id.get(sp.parent_span_id)
+            if sp.parent_span_id
+            else root_svc.id
+        )
+        target_svc_id = span_row.service_id
+        if parent_svc_id and target_svc_id and parent_svc_id != target_svc_id:
+            protocol = (
+                "SQL"
+                if sp.span_kind == "db"
+                else "HTTP"
+                if sp.span_kind == "client"
+                else "ASGI"
+            )
+            _upsert_dependency(
+                db,
+                source_id=parent_svc_id,
+                target_id=target_svc_id,
+                protocol=protocol,
+                duration_ms=sp.duration_ms,
+                is_error=(sp.status == "error"),
+            )
+
+    db.commit()
+    db.refresh(trace)
+
+    # Evaluate intelligent alert rules against trace latency / error
+    evaluate_metric_against_rules(
+        db=db,
+        metric="response_time_ms",
+        metric_value=payload.duration_ms,
+        affected_app=payload.service_name,
+        service_id=root_svc.id,
+        agent_id=agent.id if agent else None,
+        context_detail=f"{payload.root_operation} ({payload.duration_ms:.1f} ms)",
+    )
+    if payload.has_error:
+        evaluate_metric_against_rules(
+            db=db,
+            metric="error_rate_pct",
+            metric_value=100.0,
+            affected_app=payload.service_name,
+            service_id=root_svc.id,
+            agent_id=agent.id if agent else None,
+            context_detail=payload.error_message or f"Failed trace {payload.trace_id}",
+        )
+
+    return trace
+
+
+def trace_to_summary(db: Session, trace: Trace) -> TraceSummaryResponse:
+    span_count = (
+        db.query(func.count(Span.id))
+        .filter(Span.trace_id == trace.trace_id)
+        .scalar()
+        or 0
+    )
+    return TraceSummaryResponse(
+        id=trace.id,
+        trace_id=trace.trace_id,
+        service_id=trace.service_id,
+        agent_id=trace.agent_id,
+        root_operation=trace.root_operation,
+        http_method=trace.http_method,
+        http_route=trace.http_route,
+        status_code=trace.status_code,
+        duration_ms=trace.duration_ms,
+        has_error=trace.has_error,
+        error_message=trace.error_message,
+        span_count=int(span_count),
+        started_at=trace.started_at,
+        ended_at=trace.ended_at,
+    )
+
+
+def trace_to_detail(db: Session, trace: Trace) -> TraceDetailResponse:
+    spans = (
+        db.query(Span)
+        .filter(Span.trace_id == trace.trace_id)
+        .order_by(Span.start_offset_ms.asc(), Span.id.asc())
+        .all()
+    )
+    span_items = [
+        SpanResponse(
+            id=s.id,
+            trace_id=s.trace_id,
+            span_id=s.span_id,
+            parent_span_id=s.parent_span_id,
+            service_id=s.service_id,
+            service_name=s.service_name,
+            operation_name=s.operation_name,
+            span_kind=s.span_kind,
+            status=s.status,
+            error_message=s.error_message,
+            filename=s.filename,
+            line_number=s.line_number,
+            start_offset_ms=s.start_offset_ms,
+            duration_ms=s.duration_ms,
+            started_at=s.started_at,
+            ended_at=s.ended_at,
+            attributes=json.loads(s.attributes_json or "{}"),
+        )
+        for s in spans
+    ]
+    summary = trace_to_summary(db, trace)
+    return TraceDetailResponse(**summary.model_dump(), spans=span_items)
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Intelligent Alerts & Incident Management
+# ---------------------------------------------------------------------------
+
+DEFAULT_ALERT_RULES = [
+    {
+        "name": "High Response Time (> 1000 ms)",
+        "metric": "response_time_ms",
+        "operator": "gt",
+        "threshold": 1000.0,
+        "evaluation_seconds": 30,
+        "severity": "warning",
+    },
+    {
+        "name": "High CPU Usage (> 85%)",
+        "metric": "cpu_percent",
+        "operator": "gt",
+        "threshold": 85.0,
+        "evaluation_seconds": 30,
+        "severity": "warning",
+    },
+    {
+        "name": "High Event-Loop Delay (> 100 ms)",
+        "metric": "event_loop_delay_ms",
+        "operator": "gt",
+        "threshold": 100.0,
+        "evaluation_seconds": 30,
+        "severity": "critical",
+    },
+]
+
+
+def ensure_default_alert_rules(db: Session) -> None:
+    if db.query(AlertRule.id).first() is not None:
+        return
+    for r in DEFAULT_ALERT_RULES:
+        db.add(AlertRule(**r))
+    db.commit()
+
+
+def _matches_condition(value: float, operator: str, threshold: float) -> bool:
+    if operator == "gt":
+        return value > threshold
+    if operator == "gte":
+        return value >= threshold
+    if operator == "lt":
+        return value < threshold
+    return value > threshold
+
+
+def evaluate_metric_against_rules(
+    db: Session,
+    metric: str,
+    metric_value: float,
+    affected_app: str,
+    service_id: Optional[int] = None,
+    agent_id: Optional[int] = None,
+    website_id: Optional[int] = None,
+    context_detail: str = "",
+) -> List[Incident]:
+    """
+    Evaluate enabled AlertRules for a metric. Groups repeated breaches into the
+    same open/acknowledged/suppressed Incident to prevent notification flooding.
+    """
+    ensure_default_alert_rules(db)
+    rules = (
+        db.query(AlertRule)
+        .filter(AlertRule.metric == metric, AlertRule.enabled.is_(True))
+        .all()
+    )
+    triggered: List[Incident] = []
+    now = utc_now()
+
+    for rule in rules:
+        if not _matches_condition(metric_value, rule.operator, rule.threshold):
+            continue
+
+        dedup_key = f"rule:{rule.id}:{affected_app}:{metric}"
+        existing = (
+            db.query(Incident)
+            .filter(
+                Incident.dedup_key == dedup_key,
+                Incident.status.in_(["open", "acknowledged", "suppressed"]),
+            )
+            .first()
+        )
+
+        if existing is not None:
+            existing.occurrence_count += 1
+            existing.metric_value = round(float(metric_value), 2)
+            existing.last_updated_at = now
+            if existing.status != "suppressed":
+                db.add(
+                    IncidentEvent(
+                        incident_id=existing.id,
+                        event_type="grouped",
+                        actor="alert-engine",
+                        message=(
+                            f"Repeated breach #{existing.occurrence_count}: "
+                            f"{metric}={metric_value:.2f} (threshold {rule.threshold}). {context_detail}"
+                        ),
+                    )
+                )
+            triggered.append(existing)
+            continue
+
+        inc = Incident(
+            rule_id=rule.id,
+            service_id=service_id,
+            agent_id=agent_id,
+            website_id=website_id,
+            title=f"{rule.name} on {affected_app}",
+            description=(
+                f"Metric '{metric}' measured {metric_value:.2f} "
+                f"(threshold {rule.operator} {rule.threshold}). {context_detail}"
+            ).strip(),
+            severity=rule.severity,
+            affected_app=affected_app,
+            triggered_metric=metric,
+            metric_value=round(float(metric_value), 2),
+            status="open",
+            occurrence_count=1,
+            dedup_key=dedup_key,
+            first_detected_at=now,
+            last_updated_at=now,
+        )
+        db.add(inc)
+        db.flush()
+
+        db.add(
+            IncidentEvent(
+                incident_id=inc.id,
+                event_type="triggered",
+                actor="alert-engine",
+                message=inc.description,
+            )
+        )
+
+        if rule.notify_in_app:
+            db.add(
+                Alert(
+                    agent_id=agent_id,
+                    website_id=website_id,
+                    severity=rule.severity,
+                    title=inc.title,
+                    message=inc.description,
+                )
+            )
+
+        if rule.notify_email and rule.email_to:
+            db.add(
+                IncidentEvent(
+                    incident_id=inc.id,
+                    event_type="notified",
+                    actor="notifier",
+                    message=f"Email notification queued for {rule.email_to}.",
+                )
+            )
+        if rule.notify_webhook and rule.webhook_url:
+            db.add(
+                IncidentEvent(
+                    incident_id=inc.id,
+                    event_type="notified",
+                    actor="notifier",
+                    message=f"Webhook dispatch configured for {rule.webhook_url}.",
+                )
+            )
+
+        triggered.append(inc)
+
+    db.commit()
+    return triggered
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: AI-Powered Performance Recommendations
+# ---------------------------------------------------------------------------
+
+
+def _upsert_recommendation(
+    db: Session,
+    dedup_key: str,
+    category: str,
+    severity: str,
+    title: str,
+    summary: str,
+    evidence: Dict[str, Any],
+    investigation_steps: List[str],
+    confidence: str,
+    finding_type: str,
+    affected_function: Optional[str] = None,
+    filename: Optional[str] = None,
+    line_number: int = 0,
+    trace_id: Optional[str] = None,
+    service_id: Optional[int] = None,
+) -> PerformanceRecommendation:
+    now = utc_now()
+    rec = (
+        db.query(PerformanceRecommendation)
+        .filter(PerformanceRecommendation.dedup_key == dedup_key)
+        .first()
+    )
+    if rec is None:
+        rec = PerformanceRecommendation(
+            category=category,
+            severity=severity,
+            title=title,
+            summary=summary,
+            affected_function=affected_function,
+            filename=filename,
+            line_number=line_number,
+            trace_id=trace_id,
+            service_id=service_id,
+            evidence_json=json.dumps(evidence),
+            investigation_steps_json=json.dumps(investigation_steps),
+            confidence=confidence,
+            finding_type=finding_type,
+            status="active",
+            dedup_key=dedup_key,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(rec)
+    else:
+        rec.severity = severity
+        rec.summary = summary
+        rec.evidence_json = json.dumps(evidence)
+        rec.investigation_steps_json = json.dumps(investigation_steps)
+        rec.updated_at = now
+    return rec
+
+
+def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceRecommendation]:
+    """
+    Analyze actual collected telemetry (BlockingFindings, StackSamples, Spans,
+    Differential Comparisons, and AgentMetrics) and generate evidence-backed
+    recommendations without fabricating root causes.
+    """
+    # 1. Blocking calls inside async routes (Confirmed finding)
+    findings = (
+        db.query(BlockingFinding)
+        .order_by(BlockingFinding.detected_at.desc())
+        .limit(10)
+        .all()
+    )
+    for f in findings:
+        dedup = f"blocking:{f.function_name}:{f.filename}:{f.line_number}"
+        _upsert_recommendation(
+            db,
+            dedup_key=dedup,
+            category="blocking_call",
+            severity="critical" if f.observed_delay_ms >= 100 else "warning",
+            title=f"Blocking {f.blocking_call} detected in async function {f.function_name}",
+            summary=(
+                f"Observed synchronous '{f.blocking_call}' stalling the asyncio event loop "
+                f"for ~{f.observed_delay_ms:.1f} ms at {f.filename}:{f.line_number}."
+            ),
+            evidence={
+                "blocking_call": f.blocking_call,
+                "observed_delay_ms": f.observed_delay_ms,
+                "process_id": f.process_id,
+            },
+            investigation_steps=[
+                f"Inspect {f.filename}:{f.line_number} inside '{f.function_name}'.",
+                "Replace synchronous blocking calls with async equivalents (e.g., asyncio.sleep / httpx.AsyncClient) or offload CPU/blocking work with asyncio.to_thread().",
+                "Re-run profiling and compare before/after event-loop delay.",
+            ],
+            confidence="high",
+            finding_type="confirmed",
+            affected_function=f.function_name,
+            filename=f.filename,
+            line_number=f.line_number,
+        )
+
+    # 2. CPU Hotspots from latest populated ProfilingSession
+    latest_session = (
+        db.query(ProfilingSession)
+        .filter(ProfilingSession.total_samples >= 10)
+        .order_by(ProfilingSession.start_time.desc())
+        .first()
+    )
+    if latest_session:
+        rows = (
+            db.query(
+                StackSample.function_name,
+                StackSample.filename,
+                StackSample.line_number,
+                func.count(StackSample.id).label("cnt"),
+            )
+            .filter(
+                StackSample.session_id == latest_session.id,
+                StackSample.stack_type == "os_thread",
+            )
+            .group_by(
+                StackSample.function_name,
+                StackSample.filename,
+                StackSample.line_number,
+            )
+            .order_by(func.count(StackSample.id).desc())
+            .limit(5)
+            .all()
+        )
+        total_os = sum(int(r.cnt) for r in rows) or 1
+        for r in rows:
+            share = (int(r.cnt) / total_os) * 100.0
+            if share >= 35.0 and r.function_name not in {"wait", "_poll", "select"}:
+                dedup = f"cpu_hotspot:{r.function_name}:{r.filename}:{r.line_number}"
+                _upsert_recommendation(
+                    db,
+                    dedup_key=dedup,
+                    category="cpu_hotspot",
+                    severity="warning" if share < 70 else "critical",
+                    title=f"High CPU sample share ({share:.1f}%) in {r.function_name}",
+                    summary=(
+                        f"'{r.function_name}' accounted for {r.cnt} of {total_os} OS thread samples "
+                        f"({share:.1f}%) in profiling session #{latest_session.id}."
+                    ),
+                    evidence={
+                        "session_id": latest_session.id,
+                        "sample_count": int(r.cnt),
+                        "cpu_share_pct": round(share, 2),
+                    },
+                    investigation_steps=[
+                        f"Review inner loops or repeated computation in {r.filename}:{r.line_number}.",
+                        "Evaluate memoization, batching, or algorithmic optimization.",
+                        "Verify impact with Differential Analysis after making changes.",
+                    ],
+                    confidence="observed",
+                    finding_type="hypothesis",
+                    affected_function=r.function_name,
+                    filename=r.filename,
+                    line_number=r.line_number,
+                )
+
+    # 3. Slow DB / External HTTP Spans from Traces
+    slow_spans = (
+        db.query(Span)
+        .filter(Span.span_kind.in_(["db", "client"]), Span.duration_ms >= 100.0)
+        .order_by(Span.started_at.desc())
+        .limit(10)
+        .all()
+    )
+    for sp in slow_spans:
+        dedup = f"slow_span:{sp.span_kind}:{sp.service_name}:{sp.operation_name}"
+        _upsert_recommendation(
+            db,
+            dedup_key=dedup,
+            category="slow_db_span" if sp.span_kind == "db" else "slow_external_http",
+            severity="warning" if sp.duration_ms < 500 else "critical",
+            title=f"Slow {sp.span_kind.upper()} span: {sp.operation_name} ({sp.duration_ms:.1f} ms)",
+            summary=(
+                f"Span '{sp.operation_name}' on '{sp.service_name}' took {sp.duration_ms:.1f} ms "
+                f"in trace {sp.trace_id}."
+            ),
+            evidence={
+                "trace_id": sp.trace_id,
+                "span_id": sp.span_id,
+                "duration_ms": sp.duration_ms,
+                "span_kind": sp.span_kind,
+            },
+            investigation_steps=[
+                "Inspect query execution plan, missing indexes, or N+1 repeated queries."
+                if sp.span_kind == "db"
+                else "Inspect downstream API latency, connection pooling, and timeout settings.",
+                f"Open Distributed Trace {sp.trace_id} to view parent/child span timing.",
+            ],
+            confidence="observed",
+            finding_type="confirmed",
+            affected_function=sp.operation_name,
+            filename=sp.filename,
+            line_number=sp.line_number,
+            trace_id=sp.trace_id,
+            service_id=sp.service_id,
+        )
+
+    # 4. Differential Analysis Regressions
+    latest_comp = (
+        db.query(ProfilingComparison)
+        .order_by(ProfilingComparison.created_at.desc())
+        .first()
+    )
+    if latest_comp:
+        regressed_rows = (
+            db.query(ProfilingComparisonResult)
+            .filter(
+                ProfilingComparisonResult.comparison_id == latest_comp.id,
+                ProfilingComparisonResult.classification == "REGRESSED",
+            )
+            .order_by(ProfilingComparisonResult.absolute_difference.desc())
+            .limit(5)
+            .all()
+        )
+        for rr in regressed_rows:
+            dedup = f"regression:{latest_comp.id}:{rr.function_name}:{rr.filename}"
+            _upsert_recommendation(
+                db,
+                dedup_key=dedup,
+                category="cpu_regression",
+                severity="critical" if rr.absolute_difference >= 20.0 else "warning",
+                title=f"CPU regression (+{rr.absolute_difference:.1f}%) in {rr.function_name}",
+                summary=(
+                    f"Normalized CPU share increased from {rr.baseline_share_pct:.2f}% to "
+                    f"{rr.comparison_share_pct:.2f}% in comparison #{latest_comp.id}."
+                ),
+                evidence={
+                    "comparison_id": latest_comp.id,
+                    "baseline_share_pct": rr.baseline_share_pct,
+                    "comparison_share_pct": rr.comparison_share_pct,
+                    "absolute_difference": rr.absolute_difference,
+                    "percentage_change": rr.percentage_change,
+                },
+                investigation_steps=[
+                    f"Review code changes affecting {rr.function_name} ({rr.filename}:{rr.line_number}).",
+                    "Inspect Stack Trace Explorer on Differential Analysis for caller context.",
+                ],
+                confidence="high",
+                finding_type="confirmed",
+                affected_function=rr.function_name,
+                filename=rr.filename,
+                line_number=rr.line_number,
+            )
+
+    db.commit()
+    return (
+        db.query(PerformanceRecommendation)
+        .order_by(PerformanceRecommendation.updated_at.desc())
+        .limit(50)
+        .all()
+    )
+
+
+def recommendation_to_response(rec: PerformanceRecommendation) -> RecommendationResponse:
+    return RecommendationResponse(
+        id=rec.id,
+        category=rec.category,
+        severity=rec.severity,
+        title=rec.title,
+        summary=rec.summary,
+        affected_function=rec.affected_function,
+        filename=rec.filename,
+        line_number=rec.line_number,
+        trace_id=rec.trace_id,
+        service_id=rec.service_id,
+        evidence=json.loads(rec.evidence_json or "{}"),
+        investigation_steps=json.loads(rec.investigation_steps_json or "[]"),
+        confidence=rec.confidence,
+        finding_type=rec.finding_type,
+        status=rec.status,
+        created_at=rec.created_at,
+        updated_at=rec.updated_at,
+    )
