@@ -16,6 +16,7 @@ class DashboardSummary(BaseModel):
     connected_agents: int
     total_agents: int
     active_alerts: int
+    open_incidents: int = 0
     database_connected: bool
 
 
@@ -79,6 +80,7 @@ class WebsiteReportRow(BaseModel):
     status: str
     total_checks: int
     online_checks: int
+    failed_checks: int = 0
     availability_percent: Optional[float] = None
     avg_response_time_ms: Optional[float] = None
     min_response_time_ms: Optional[float] = None
