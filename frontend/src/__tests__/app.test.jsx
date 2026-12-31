@@ -1,4 +1,5 @@
 import React from "react";
+import { MemoryRouter } from "react-router-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "../App";
@@ -597,7 +598,11 @@ describe("Advanced APM Pages", () => {
       ],
     });
 
-    render(<TracingPage />);
+    render(
+      <MemoryRouter>
+        <TracingPage />
+      </MemoryRouter>
+    );
     await waitFor(() => {
       expect(screen.getByText("Distributed Request Tracing")).toBeInTheDocument();
     });
@@ -645,7 +650,11 @@ describe("Advanced APM Pages", () => {
       expect(screen.getByText("High CPU on worker-1")).toBeInTheDocument();
     });
 
-    render(<RecommendationsPage />);
+    render(
+      <MemoryRouter>
+        <RecommendationsPage />
+      </MemoryRouter>
+    );
     await waitFor(() => {
       expect(
         screen.getByText("Blocking sleep inside async route")
