@@ -2,14 +2,15 @@
 
 from collections import defaultdict
 from datetime import timedelta
-from typing import Dict, List
+from typing import Dict, List, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.db.session import check_database_connection, get_db
 from app.models.agent import Agent
 from app.models.alert import Alert
+from app.models.apm import Incident
 from app.models.monitoring_result import MonitoringResult
 from app.models.website import Website
 from app.schemas.dashboard import (
@@ -60,6 +61,11 @@ def get_dashboard_summary(db: Session = Depends(get_db)) -> DashboardSummary:
     total_agents = db.query(Agent).count()
     connected_agents = db.query(Agent).filter(Agent.status == "connected").count()
     active_alerts = db.query(Alert).filter(Alert.is_resolved.is_(False)).count()
+    open_incidents = (
+        db.query(Incident)
+        .filter(Incident.status.in_(["open", "acknowledged"]))
+        .count()
+    )
 
     return DashboardSummary(
         total_websites=total_websites,
@@ -69,6 +75,7 @@ def get_dashboard_summary(db: Session = Depends(get_db)) -> DashboardSummary:
         connected_agents=connected_agents,
         total_agents=total_agents,
         active_alerts=active_alerts,
+        open_incidents=open_incidents,
         database_connected=check_database_connection(),
     )
 
@@ -169,22 +176,26 @@ def get_dashboard_charts(db: Session = Depends(get_db)) -> DashboardCharts:
 
 
 @router.get("/reports", response_model=List[WebsiteReportRow])
-def get_monitoring_reports(db: Session = Depends(get_db)) -> List[WebsiteReportRow]:
-    """Return real per-website availability and latency statistics."""
+def get_monitoring_reports(
+    days: Optional[int] = Query(default=7, ge=1, le=365),
+    db: Session = Depends(get_db),
+) -> List[WebsiteReportRow]:
+    """Return real per-website availability and latency statistics for a reporting window."""
     websites = db.query(Website).order_by(Website.name.asc()).all()
     rows: List[WebsiteReportRow] = []
+    cutoff = utc_now() - timedelta(days=days) if days else None
 
     for site in websites:
-        results = (
-            db.query(MonitoringResult)
-            .filter(
-                MonitoringResult.website_id == site.id,
-                MonitoringResult.status_detail != "ssrf_blocked",
-            )
-            .all()
+        q = db.query(MonitoringResult).filter(
+            MonitoringResult.website_id == site.id,
+            MonitoringResult.status_detail != "ssrf_blocked",
         )
+        if cutoff is not None:
+            q = q.filter(MonitoringResult.checked_at >= cutoff)
+        results = q.all()
         total = len(results)
         online = sum(1 for r in results if r.is_online)
+        failed = total - online
         latencies = [r.response_time_ms for r in results if r.response_time_ms is not None]
 
         rows.append(
@@ -196,6 +207,7 @@ def get_monitoring_reports(db: Session = Depends(get_db)) -> List[WebsiteReportR
                 status=site.status,
                 total_checks=total,
                 online_checks=online,
+                failed_checks=failed,
                 availability_percent=round((online / total) * 100.0, 2) if total else None,
                 avg_response_time_ms=round(sum(latencies) / len(latencies), 2) if latencies else None,
                 min_response_time_ms=round(min(latencies), 2) if latencies else None,
