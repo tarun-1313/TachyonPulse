@@ -74,6 +74,18 @@ def current_span_id() -> Optional[str]:
     return stack[-1] if stack else None
 
 
+def get_propagation_headers() -> Dict[str, str]:
+    """Return trace context headers for outgoing HTTP requests."""
+    tid = current_trace_id()
+    sid = current_span_id()
+    headers: Dict[str, str] = {}
+    if tid:
+        headers["x-tachyon-trace-id"] = tid
+    if sid:
+        headers["x-tachyon-parent-span-id"] = sid
+    return headers
+
+
 @contextmanager
 def trace_span(
     operation_name: str,
@@ -191,6 +203,7 @@ class TachyonASGIMiddleware:
             for k, v in scope.get("headers", [])
         }
         trace_id = raw_headers.get("x-tachyon-trace-id") or uuid.uuid4().hex
+        incoming_parent_span_id = raw_headers.get("x-tachyon-parent-span-id")
         root_span_id = uuid.uuid4().hex[:16]
         start_mono = time.perf_counter()
         started_at = _utc_iso()
@@ -223,10 +236,12 @@ class TachyonASGIMiddleware:
             duration_ms = max(0.01, (time.perf_counter() - start_mono) * 1000.0)
             ended_at = _utc_iso()
             status = "error" if status_code >= 500 or error_message else "ok"
+            if status == "error" and not error_message:
+                error_message = f"HTTP {status_code}"
 
             root_span = {
                 "span_id": root_span_id,
-                "parent_span_id": None,
+                "parent_span_id": incoming_parent_span_id,
                 "service_name": self.service_name,
                 "operation_name": f"{method} {path}",
                 "span_kind": "server",
