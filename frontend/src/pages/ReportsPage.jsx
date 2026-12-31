@@ -5,12 +5,13 @@ import { dashboardService } from "../services/api";
 
 export default function ReportsPage({ searchQuery = "" }) {
   const [rows, setRows] = useState([]);
+  const [days, setDays] = useState(7);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadReports = useCallback(async () => {
     try {
-      const data = await dashboardService.getReports();
+      const data = await dashboardService.getReports(days);
       setRows(data);
       setError("");
     } catch (err) {
@@ -22,7 +23,7 @@ export default function ReportsPage({ searchQuery = "" }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [days]);
 
   useEffect(() => {
     loadReports();
@@ -55,14 +56,27 @@ export default function ReportsPage({ searchQuery = "" }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={loadReports}
-          className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-3 py-2 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#243650] sm:self-auto"
-        >
-          <RefreshCw className="h-3.5 w-3.5 text-[#45D6C5]" />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Reporting window"
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            className="rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-2.5 py-2 text-xs text-[#E5ECF5]"
+          >
+            <option value={1}>Last 24 hours</option>
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={365}>Last 365 days</option>
+          </select>
+          <button
+            type="button"
+            onClick={loadReports}
+            className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-3 py-2 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#243650] sm:self-auto"
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-[#45D6C5]" />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error && (
