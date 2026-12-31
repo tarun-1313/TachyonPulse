@@ -1,6 +1,7 @@
-import React, { lazy, useRef } from "react";
+import React, { lazy, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Cpu, Flame, Globe } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Cpu, Flame, GitCompare, GitFork, Globe, Network, ShieldAlert, Sparkles } from "lucide-react";
 import { MOTION_EASE, Reveal } from "./MotionPrimitives";
 import { RadarRingsBackground } from "./CyberBackground";
 import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
@@ -16,7 +17,19 @@ const Memory3DGraph = lazy(() => import("./charts3d/Memory3DGraph"));
 const ResponseTime3DGraph = lazy(() => import("./charts3d/ResponseTime3DGraph"));
 const Benchmark3DChart = lazy(() => import("./charts3d/Benchmark3DChart"));
 
+const SHOWCASE_TABS = [
+  { id: "dashboard", label: "Main Dashboard", route: "/dashboard", icon: Globe },
+  { id: "profiler", label: "Python Profiler", route: "/profiler", icon: Cpu },
+  { id: "flame", label: "Flame Graphs", route: "/flame-graphs", icon: Flame },
+  { id: "tracing", label: "Distributed Tracing", route: "/tracing", icon: GitFork },
+  { id: "differential", label: "Differential Analysis", route: "/differential", icon: GitCompare },
+  { id: "service-map", label: "Service Map", route: "/service-map", icon: Network },
+  { id: "alerts", label: "Intelligent Alerts", route: "/incidents", icon: ShieldAlert },
+  { id: "recommendations", label: "Recommendations", route: "/recommendations", icon: Sparkles },
+];
+
 export default function DashboardShowcase() {
+  const [activeTab, setActiveTab] = useState("dashboard");
   const frameRef = useRef(null);
   const { scrollYProgress } = useScroll({
     target: frameRef,
@@ -39,11 +52,11 @@ export default function DashboardShowcase() {
             3D Observability Command Center
           </span>
           <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#E5ECF5] sm:text-4xl">
-            Everything You Need to Understand Performance
+            One Platform. Complete Performance Visibility.
           </h2>
           <p className="mt-3 text-sm text-[#8E9FB8] sm:text-base">
-            Explore interactive 3D telemetry across CPU, layered memory, HTTP
-            response times, and profiling overhead benchmarks.
+            Switch between live product modules — from 3D CPU &amp; memory telemetry
+            to request waterfalls, Flame Graphs, and evidence-backed recommendations.
           </p>
         </Reveal>
 
@@ -73,7 +86,106 @@ export default function DashboardShowcase() {
             </span>
           </div>
 
+          <div className="border-b border-white/[0.06] bg-[#0B1221] px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Product previews">
+              {SHOWCASE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      isActive
+                        ? "bg-[#45D6C5]/15 text-[#45D6C5] ring-1 ring-[#45D6C5]/40"
+                        : "text-[#8E9FB8] hover:bg-[#1D2B40] hover:text-[#E5ECF5]"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="space-y-4 p-5">
+            {activeTab !== "dashboard" ? (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-6">
+                {(() => {
+                  const tabObj = SHOWCASE_TABS.find((t) => t.id === activeTab) || SHOWCASE_TABS[0];
+                  const previews = {
+                    profiler: {
+                      title: "Python Process & Asyncio Profiler (Illustrative Preview)",
+                      summary: "Tracks connected Python agents, live CPU %, RSS memory, thread counts, and asyncio event-loop delay.",
+                      items: ["agent: inproc-api-worker · Connected", "CPU: 24.5% · RSS Memory: 68.4 MB", "Event-Loop Delay: 1.8 ms (Healthy)"],
+                    },
+                    flame: {
+                      title: "Interactive OS Thread & Async Flame Graphs (Illustrative Preview)",
+                      summary: "Streams folded stack profiles over WebSockets every 2 seconds to visualize coroutine await chains.",
+                      items: ["root -> [async] Task-10 -> fetch_orders() -> await db.execute()", "Sample Weight: 1,130 samples · Color-coded by function", "Supports Zoom, Search, Pause/Resume & Snapshot Export"],
+                    },
+                    tracing: {
+                      title: "Distributed Request Tracing Waterfall (Illustrative Preview)",
+                      summary: "Captures FastAPI HTTP spans, nested database queries, and external HTTP calls with sanitized headers.",
+                      items: ["GET /api/orders · HTTP 200 · 145.5 ms", "├─ SELECT * FROM orders (db) · 88.2 ms", "└─ POST /v1/charge (client) · 40.0 ms · authorization: [REDACTED]"],
+                    },
+                    differential: {
+                      title: "Snapshot Differential Analysis (Illustrative Preview)",
+                      summary: "Normalizes Commit A vs Commit B CPU share across durations and highlights NEW, REGRESSED, and IMPROVED functions.",
+                      items: ["Commit A (v1.4.0) vs Commit B (v1.4.1)", "REGRESSED: serialize_report() +18.4% CPU share", "Interactive Stack Trace Explorer with line-level context"],
+                    },
+                    "service-map": {
+                      title: "Observed Application Service Map (Illustrative Preview)",
+                      summary: "Builds directed service topology from real distributed traces — never fabricating unobserved dependencies.",
+                      items: ["orders-api (python_app) -> postgres-orders (database)", "orders-api (python_app) -> payments-gateway (external_http)", "Displays request counts, avg latency, error rate & zoom/pan"],
+                    },
+                    alerts: {
+                      title: "Intelligent Alerts & Incident Management (Illustrative Preview)",
+                      summary: "Evaluates configurable threshold rules, deduplicates repeated breaches, and manages incident lifecycles.",
+                      items: ["Rule: Async Blocking Call (> 50 ms) · Warning", "Incident Status: Open -> Acknowledged -> Resolved", "Grouped occurrence counter + investigation timeline notes"],
+                    },
+                    recommendations: {
+                      title: "AI-Powered Performance Recommendations (Illustrative Preview)",
+                      summary: "Turns real CPU hotspots, slow DB spans, blocking calls, and regressions into evidence-backed next steps.",
+                      items: ["CONFIRMED: Blocking time.sleep detected in async route", "OBSERVED: Slow DB span SELECT * FROM orders (340.0 ms)", "One-click navigation to Trace, Flame Graph, or Differential Analysis"],
+                    },
+                  };
+                  const p = previews[activeTab];
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-base font-semibold text-[#E5ECF5]">{p.title}</h3>
+                          <p className="mt-1 text-xs text-[#8E9FB8]">{p.summary}</p>
+                        </div>
+                        <Link
+                          to={tabObj.route}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] hover:bg-[#5ce0d0]"
+                        >
+                          Open {tabObj.label}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        {p.items.map((line, i) => (
+                          <div
+                            key={i}
+                            className="rounded-lg border border-white/[0.06] bg-[#111C2D] p-3 font-mono text-xs text-[#E5ECF5]"
+                          >
+                            {line}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            ) : (
+            <>
             {/* Top KPI Strip */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
@@ -185,6 +297,8 @@ export default function DashboardShowcase() {
                 </p>
               </div>
             </div>
+            </>
+            )}
           </div>
         </motion.div>
       </div>
