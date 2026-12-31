@@ -10,7 +10,11 @@ from sqlalchemy.orm import Session
 from app.api.routes.agents import verify_agent_token
 from app.db.init_db import ensure_default_project
 from app.db.session import get_db
-from app.services.apm_service import generate_recommendations_from_telemetry
+from app.services.apm_service import (
+    _is_profiler_internal_finding,
+    evaluate_metric_against_rules,
+    generate_recommendations_from_telemetry,
+)
 from app.models.agent import Agent
 from app.models.alert import Alert
 from app.models.profiling import (
@@ -529,20 +533,37 @@ def ingest_blocking_finding(
     )
     db.add(finding)
 
-    db.add(
-        Alert(
+    is_internal = _is_profiler_internal_finding(
+        payload.function_name, payload.filename
+    )
+    if not is_internal:
+        db.add(
+            Alert(
+                agent_id=agent.id if agent else None,
+                severity=payload.severity,
+                title=f"Blocking call in {payload.function_name}",
+                message=(
+                    f"Detected {payload.blocking_call} stalling event loop for "
+                    f"~{payload.observed_delay_ms:.1f} ms at {payload.filename}:{payload.line_number}."
+                ),
+            )
+        )
+        evaluate_metric_against_rules(
+            db=db,
+            metric="blocking_calls",
+            metric_value=float(payload.observed_delay_ms),
+            affected_app=payload.agent_name,
             agent_id=agent.id if agent else None,
-            severity=payload.severity,
-            title=f"Blocking call in {payload.function_name}",
-            message=(
-                f"Detected {payload.blocking_call} stalling event loop for "
-                f"~{payload.observed_delay_ms:.1f} ms at {payload.filename}:{payload.line_number}."
+            context_detail=(
+                f"{payload.blocking_call} in {payload.function_name} "
+                f"({payload.filename}:{payload.line_number}, {payload.observed_delay_ms:.1f} ms)"
             ),
         )
-    )
+
     db.commit()
     db.refresh(finding)
-    generate_recommendations_from_telemetry(db)
+    if not is_internal:
+        generate_recommendations_from_telemetry(db)
     return finding
 
 
