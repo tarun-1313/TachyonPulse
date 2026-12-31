@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.routes.agents import verify_agent_token
 from app.db.init_db import ensure_default_project
 from app.db.session import get_db
+from app.services.apm_service import generate_recommendations_from_telemetry
 from app.models.agent import Agent
 from app.models.alert import Alert
 from app.models.profiling import (
@@ -541,6 +542,7 @@ def ingest_blocking_finding(
     )
     db.commit()
     db.refresh(finding)
+    generate_recommendations_from_telemetry(db)
     return finding
 
 
@@ -709,6 +711,7 @@ def compare_profiling_snapshots(
         regression_threshold_pct=payload.regression_threshold_pct,
         comparison_mode=payload.comparison_mode,
     )
+    generate_recommendations_from_telemetry(db)
     return comparison_to_response(db, comp)
 
 
