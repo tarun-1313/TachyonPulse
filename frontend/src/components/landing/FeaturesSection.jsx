@@ -1,12 +1,16 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   Activity,
-  AlertOctagon,
-  CheckCircle2,
+  ArrowRight,
   Cpu,
   Flame,
-  Gauge,
+  GitCompare,
+  GitFork,
   Globe,
+  Network,
+  ShieldAlert,
+  Sparkles,
 } from "lucide-react";
 import {
   InteractiveGlowCard,
@@ -15,6 +19,81 @@ import {
   StaggerItem,
 } from "./MotionPrimitives";
 import { CyberNetworkCanvas } from "./CyberBackground";
+
+const CORE_FEATURES = [
+  {
+    title: "Application Monitoring",
+    description:
+      "Monitor website availability, HTTP status, response time, and monitoring history with SSRF-protected checks and local agent support.",
+    icon: Globe,
+    color: "text-[#45D6C5]",
+    badge: "HTTP & Localhost",
+    to: "/websites",
+  },
+  {
+    title: "Python Application Profiling",
+    description:
+      "Collect CPU, memory, thread, and asyncio event-loop telemetry from connected Python applications with low overhead.",
+    icon: Cpu,
+    color: "text-[#648CFF]",
+    badge: "Process Telemetry",
+    to: "/profiler",
+  },
+  {
+    title: "Interactive Flame Graphs",
+    description:
+      "Visualize function execution and stack samples across OS threads and coroutine await chains to locate expensive code paths.",
+    icon: Flame,
+    color: "text-[#A78BFA]",
+    badge: "2s Live Stream",
+    to: "/flame-graphs",
+  },
+  {
+    title: "Distributed Request Tracing",
+    description:
+      "Understand request execution across FastAPI endpoints, database queries, and external HTTP services with sanitized attributes.",
+    icon: GitFork,
+    color: "text-[#45D6C5]",
+    badge: "Waterfall Spans",
+    to: "/tracing",
+  },
+  {
+    title: "Differential Analysis",
+    description:
+      "Compare profiling snapshots across commits and identify functions whose normalized CPU sample contribution regressed or improved.",
+    icon: GitCompare,
+    color: "text-[#648CFF]",
+    badge: "Commit A vs B",
+    to: "/differential",
+  },
+  {
+    title: "Application Service Map",
+    description:
+      "Visualize observed applications, databases, external HTTP dependencies, request counts, latency, and error rates.",
+    icon: Network,
+    color: "text-[#A78BFA]",
+    badge: "Observed Topology",
+    to: "/service-map",
+  },
+  {
+    title: "Intelligent Alerts",
+    description:
+      "Detect application failures, high latency, blocking operations, and threshold breaches grouped into deduplicated incidents.",
+    icon: ShieldAlert,
+    color: "text-[#F5B85B]",
+    badge: "Incident Lifecycle",
+    to: "/incidents",
+  },
+  {
+    title: "AI Performance Recommendations",
+    description:
+      "Receive evidence-backed explanations, confidence classifications, and direct navigation to related traces and Flame Graphs.",
+    icon: Sparkles,
+    color: "text-[#45D6C5]",
+    badge: "Evidence-Backed",
+    to: "/recommendations",
+  },
+];
 
 export default function FeaturesSection() {
   return (
@@ -32,141 +111,47 @@ export default function FeaturesSection() {
             Powerful Observability. Deeper Application Insights.
           </h2>
           <p className="mt-3 text-sm text-[#8E9FB8] sm:text-base">
-            Six integrated capabilities engineered to connect external uptime
+            Eight integrated capabilities engineered to connect external uptime
             signals with internal Python execution.
           </p>
         </Reveal>
 
-        {/* Asymmetric Bento Product Grid */}
-        <StaggerContainer className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* 1. Large Feature Module: Website Monitoring */}
-          <StaggerItem className="lg:col-span-7">
-            <InteractiveGlowCard className="h-full p-7">
-              <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
-                <div className="max-w-md">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#45D6C5]/25 bg-[#45D6C5]/10 text-[#45D6C5]">
-                    <Globe className="h-6 w-6" />
+        <StaggerContainer className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {CORE_FEATURES.map((feat) => {
+            const Icon = feat.icon;
+            return (
+              <StaggerItem key={feat.title}>
+                <InteractiveGlowCard className="flex h-full flex-col justify-between p-6">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <div
+                        className={`flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#0B1221] ${feat.color}`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <span className="rounded-full border border-white/[0.08] bg-[#0B1221] px-2.5 py-0.5 text-[10px] font-medium text-[#8E9FB8]">
+                        {feat.badge}
+                      </span>
+                    </div>
+                    <h3 className="mt-5 text-base font-semibold text-[#E5ECF5]">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-[#8E9FB8]">
+                      {feat.description}
+                    </p>
                   </div>
-                  <h3 className="mt-5 text-lg font-semibold text-[#E5ECF5]">
-                    Website Monitoring
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#8E9FB8]">
-                    Keep track of website availability, HTTP status, response
-                    times, and monitoring history with SSRF-protected backend
-                    checks and local agent support.
-                  </p>
-                </div>
 
-                {/* Embedded Product Strip */}
-                <div className="w-full shrink-0 space-y-2 rounded-xl border border-white/[0.06] bg-[#0B1221] p-3.5 text-xs sm:w-56">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[#E5ECF5]">200 OK</span>
-                    <span className="inline-flex items-center gap-1 text-[#45D6C5]">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> 74 ms
-                    </span>
-                  </div>
-                  <div className="h-px bg-white/[0.06]" />
-                  <div className="flex items-center justify-between text-[11px] text-[#8E9FB8]">
-                    <span>SSRF Guard</span>
-                    <span className="text-[#648CFF]">NAT64 Safe</span>
-                  </div>
-                </div>
-              </div>
-            </InteractiveGlowCard>
-          </StaggerItem>
-
-          {/* 2. Tall Feature Module: Async-Aware Profiling */}
-          <StaggerItem className="lg:col-span-5">
-            <InteractiveGlowCard
-              className="h-full p-7"
-              glowColor="rgba(167, 139, 250, 0.14)"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#A78BFA]/25 bg-[#A78BFA]/10 text-[#A78BFA]">
-                <Activity className="h-6 w-6" />
-              </div>
-              <h3 className="mt-5 text-lg font-semibold text-[#E5ECF5]">
-                Async-Aware Profiling
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#8E9FB8]">
-                Explore asynchronous task execution and coroutine await chains
-                alongside thread-level stack information.
-              </p>
-              <div className="mt-4 rounded-lg border border-white/[0.06] bg-[#0B1221] px-3 py-2 font-mono text-[11px] text-[#A78BFA]">
-                Task-1 &rarr; fetch_data() &rarr; await db.execute()
-              </div>
-            </InteractiveGlowCard>
-          </StaggerItem>
-
-          {/* 3. Blocking Operation Detection */}
-          <StaggerItem className="lg:col-span-5">
-            <InteractiveGlowCard
-              className="h-full p-7"
-              glowColor="rgba(245, 184, 91, 0.12)"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#F5B85B]/25 bg-[#F5B85B]/10 text-[#F5B85B]">
-                  <AlertOctagon className="h-6 w-6" />
-                </div>
-                <span className="rounded-full border border-[#F5B85B]/25 bg-[#F5B85B]/10 px-2.5 py-0.5 font-mono text-[10px] text-[#F5B85B]">
-                  ~50ms stall
-                </span>
-              </div>
-              <h3 className="mt-5 text-lg font-semibold text-[#E5ECF5]">
-                Blocking Operation Detection
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#8E9FB8]">
-                Investigate event-loop delays and blocking calls such as
-                synchronous <code className="font-mono text-[#E5ECF5]">time.sleep()</code> inside
-                asynchronous Python routes.
-              </p>
-            </InteractiveGlowCard>
-          </StaggerItem>
-
-          {/* 4. Wide Feature Module: Process Monitoring + Flame Graphs + Overhead */}
-          <StaggerItem className="lg:col-span-7">
-            <InteractiveGlowCard className="h-full p-7">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-                <div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#648CFF]/25 bg-[#648CFF]/10 text-[#648CFF]">
-                    <Cpu className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-[#E5ECF5]">
-                    Python Process Monitoring
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#8E9FB8]">
-                    Understand CPU usage, memory consumption, and process
-                    activity through supported local monitoring.
-                  </p>
-                </div>
-
-                <div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#A78BFA]/25 bg-[#A78BFA]/10 text-[#A78BFA]">
-                    <Flame className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-[#E5ECF5]">
-                    Interactive Flame Graphs
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#8E9FB8]">
-                    Visualize collected stack samples, explore call hierarchies,
-                    and identify performance hotspots.
-                  </p>
-                </div>
-
-                <div>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#45D6C5]/25 bg-[#45D6C5]/10 text-[#45D6C5]">
-                    <Gauge className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-base font-semibold text-[#E5ECF5]">
-                    Performance Overhead Analysis
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#8E9FB8]">
-                    Benchmark monitoring overhead by comparing application
-                    performance with and without profiling enabled.
-                  </p>
-                </div>
-              </div>
-            </InteractiveGlowCard>
-          </StaggerItem>
+                  <Link
+                    to={feat.to}
+                    className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-[#45D6C5] transition-colors hover:text-[#648CFF]"
+                  >
+                    Open module
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </InteractiveGlowCard>
+              </StaggerItem>
+            );
+          })}
         </StaggerContainer>
       </div>
     </section>
