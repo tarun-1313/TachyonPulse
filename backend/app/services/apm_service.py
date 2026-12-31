@@ -26,6 +26,7 @@ from app.models.profiling import (
     ProfilingComparison,
     ProfilingComparisonResult,
     ProfilingSession,
+    ProfilingSnapshot,
     StackSample,
 )
 from app.models.website import Website
@@ -208,14 +209,41 @@ def sync_services_from_platform(db: Session) -> None:
     db.flush()
 
 
-def get_service_map(db: Session) -> ServiceMapResponse:
-    """Return observed service nodes and directed dependency edges."""
+def get_service_map(
+    db: Session,
+    include_stale: bool = False,
+) -> ServiceMapResponse:
+    """
+    Return active/observed service nodes and directed dependency edges.
+    Excludes disconnected ephemeral agents and zero-telemetry orphan nodes
+    by default so the active topology reflects genuine observed services.
+    """
     sync_services_from_platform(db)
     db.commit()
 
-    nodes = db.query(ApmService).order_by(ApmService.name.asc()).all()
-    node_map = {n.id: n for n in nodes}
+    all_nodes = db.query(ApmService).order_by(ApmService.name.asc()).all()
     edges = db.query(ServiceDependency).all()
+    edge_service_ids = {e.source_service_id for e in edges} | {
+        e.target_service_id for e in edges
+    }
+    connected_agent_ids = {
+        a.id for a in db.query(Agent).filter(Agent.status == "connected").all()
+    }
+
+    if include_stale:
+        nodes = all_nodes
+    else:
+        nodes = [
+            n
+            for n in all_nodes
+            if (
+                n.id in edge_service_ids
+                or n.request_count > 0
+                or (n.agent_id is not None and n.agent_id in connected_agent_ids)
+            )
+        ]
+
+    node_map = {n.id: n for n in nodes}
 
     node_items = [
         ServiceNodeResponse(
@@ -509,6 +537,14 @@ DEFAULT_ALERT_RULES = [
         "evaluation_seconds": 30,
         "severity": "critical",
     },
+    {
+        "name": "Async Blocking Call (> 50 ms)",
+        "metric": "blocking_calls",
+        "operator": "gt",
+        "threshold": 50.0,
+        "evaluation_seconds": 30,
+        "severity": "warning",
+    },
 ]
 
 
@@ -719,20 +755,57 @@ def _upsert_recommendation(
     return rec
 
 
+def _is_profiler_internal_finding(function_name: Optional[str], filename: Optional[str]) -> bool:
+    fn = (function_name or "").strip()
+    if fn in {
+        "_patched_run_forever",
+        "_patched_close",
+        "_orig_run_forever",
+        "_collect_async_threadsafe",
+        "_on_loop",
+        "_sample_loop",
+        "_flush_loop",
+        "_path_stat",
+    }:
+        return True
+    lower = (filename or "").replace("\\", "/").lower()
+    return (
+        lower.startswith("<frozen")
+        or lower.endswith("/agent/sitecustomize.py")
+        or lower.endswith("/agent/apm_tracer.py")
+        or "/agent/profiler/" in lower
+    )
+
+
 def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceRecommendation]:
     """
     Analyze actual collected telemetry (BlockingFindings, StackSamples, Spans,
     Differential Comparisons, and AgentMetrics) and generate evidence-backed
     recommendations without fabricating root causes.
     """
+    # Remove any legacy recommendations that mistakenly blamed profiler internals
+    existing_blocking = (
+        db.query(PerformanceRecommendation)
+        .filter(PerformanceRecommendation.category == "blocking_call")
+        .all()
+    )
+    for rec in existing_blocking:
+        if _is_profiler_internal_finding(rec.affected_function, rec.filename):
+            db.delete(rec)
+    db.flush()
+
     # 1. Blocking calls inside async routes (Confirmed finding)
     findings = (
         db.query(BlockingFinding)
         .order_by(BlockingFinding.detected_at.desc())
-        .limit(10)
+        .limit(20)
         .all()
     )
     for f in findings:
+        if _is_profiler_internal_finding(f.function_name, f.filename):
+            continue
+        agent_obj = db.query(Agent).filter(Agent.id == f.agent_id).first() if f.agent_id else None
+        app_name = agent_obj.name if agent_obj else f"pid:{f.process_id}"
         dedup = f"blocking:{f.function_name}:{f.filename}:{f.line_number}"
         _upsert_recommendation(
             db,
@@ -745,9 +818,12 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
                 f"for ~{f.observed_delay_ms:.1f} ms at {f.filename}:{f.line_number}."
             ),
             evidence={
+                "affected_app": app_name,
+                "session_id": f.session_id,
                 "blocking_call": f.blocking_call,
                 "observed_delay_ms": f.observed_delay_ms,
                 "process_id": f.process_id,
+                "classification_reason": "Confirmed via event-loop watchdog stack capture showing synchronous blocking call in target application code.",
             },
             investigation_steps=[
                 f"Inspect {f.filename}:{f.line_number} inside '{f.function_name}'.",
@@ -793,6 +869,7 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
         for r in rows:
             share = (int(r.cnt) / total_os) * 100.0
             if share >= 35.0 and r.function_name not in {"wait", "_poll", "select"}:
+                sess_agent = db.query(Agent).filter(Agent.id == latest_session.agent_id).first() if latest_session.agent_id else None
                 dedup = f"cpu_hotspot:{r.function_name}:{r.filename}:{r.line_number}"
                 _upsert_recommendation(
                     db,
@@ -805,17 +882,19 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
                         f"({share:.1f}%) in profiling session #{latest_session.id}."
                     ),
                     evidence={
+                        "affected_app": sess_agent.name if sess_agent else f"pid:{latest_session.process_id}",
                         "session_id": latest_session.id,
                         "sample_count": int(r.cnt),
                         "cpu_share_pct": round(share, 2),
+                        "classification_reason": f"Observed in {r.cnt}/{total_os} OS thread stack samples during profiling session #{latest_session.id}.",
                     },
                     investigation_steps=[
                         f"Review inner loops or repeated computation in {r.filename}:{r.line_number}.",
                         "Evaluate memoization, batching, or algorithmic optimization.",
                         "Verify impact with Differential Analysis after making changes.",
                     ],
-                    confidence="observed",
-                    finding_type="hypothesis",
+                    confidence="medium",
+                    finding_type="observed",
                     affected_function=r.function_name,
                     filename=r.filename,
                     line_number=r.line_number,
@@ -842,10 +921,12 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
                 f"in trace {sp.trace_id}."
             ),
             evidence={
+                "affected_app": sp.service_name,
                 "trace_id": sp.trace_id,
                 "span_id": sp.span_id,
                 "duration_ms": sp.duration_ms,
                 "span_kind": sp.span_kind,
+                "classification_reason": f"Observed {sp.span_kind.upper()} span latency of {sp.duration_ms:.1f} ms (>= 100 ms threshold) in trace {sp.trace_id}.",
             },
             investigation_steps=[
                 "Inspect query execution plan, missing indexes, or N+1 repeated queries."
@@ -853,8 +934,8 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
                 else "Inspect downstream API latency, connection pooling, and timeout settings.",
                 f"Open Distributed Trace {sp.trace_id} to view parent/child span timing.",
             ],
-            confidence="observed",
-            finding_type="confirmed",
+            confidence="high",
+            finding_type="observed",
             affected_function=sp.operation_name,
             filename=sp.filename,
             line_number=sp.line_number,
@@ -881,6 +962,11 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
         )
         for rr in regressed_rows:
             dedup = f"regression:{latest_comp.id}:{rr.function_name}:{rr.filename}"
+            base_snap = (
+                db.query(ProfilingSnapshot)
+                .filter(ProfilingSnapshot.id == latest_comp.baseline_snapshot_id)
+                .first()
+            )
             _upsert_recommendation(
                 db,
                 dedup_key=dedup,
@@ -892,11 +978,13 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
                     f"{rr.comparison_share_pct:.2f}% in comparison #{latest_comp.id}."
                 ),
                 evidence={
+                    "affected_app": base_snap.application_name if base_snap else f"Comparison #{latest_comp.id}",
                     "comparison_id": latest_comp.id,
                     "baseline_share_pct": rr.baseline_share_pct,
                     "comparison_share_pct": rr.comparison_share_pct,
                     "absolute_difference": rr.absolute_difference,
                     "percentage_change": rr.percentage_change,
+                    "classification_reason": f"Confirmed CPU regression in differential comparison #{latest_comp.id} (+{rr.absolute_difference:.2f}% share).",
                 },
                 investigation_steps=[
                     f"Review code changes affecting {rr.function_name} ({rr.filename}:{rr.line_number}).",
@@ -908,6 +996,83 @@ def generate_recommendations_from_telemetry(db: Session) -> List[PerformanceReco
                 filename=rr.filename,
                 line_number=rr.line_number,
             )
+
+    # 5. Async Event-Loop Delay & High Memory Usage from AgentMetrics
+    recent_lag = (
+        db.query(AgentMetric)
+        .filter(
+            AgentMetric.event_loop_delay_ms.is_not(None),
+            AgentMetric.event_loop_delay_ms >= 50.0,
+        )
+        .order_by(AgentMetric.recorded_at.desc())
+        .limit(5)
+        .all()
+    )
+    for m in recent_lag:
+        agent_obj = db.query(Agent).filter(Agent.id == m.agent_id).first()
+        app_name = agent_obj.name if agent_obj else f"agent-{m.agent_id}"
+        dedup = f"event_loop_delay:{app_name}"
+        delay_val = float(m.event_loop_delay_ms or 0.0)
+        _upsert_recommendation(
+            db,
+            dedup_key=dedup,
+            category="event_loop_delay",
+            severity="critical" if delay_val >= 150.0 else "warning",
+            title=f"High asyncio event-loop delay ({delay_val:.1f} ms) on {app_name}",
+            summary=(
+                f"Agent '{app_name}' measured event-loop scheduling lag of {delay_val:.1f} ms, "
+                "indicating coroutine starvation or synchronous work on the loop thread."
+            ),
+            evidence={
+                "affected_app": app_name,
+                "agent_id": m.agent_id,
+                "event_loop_delay_ms": round(delay_val, 2),
+                "classification_reason": f"Observed event-loop lag {delay_val:.1f} ms (>= 50 ms threshold); inspect Flame Graphs or Blocking Findings for the exact caller.",
+            },
+            investigation_steps=[
+                "Enable async_aware profiling to pinpoint which synchronous function is stalling the event loop.",
+                "Check for CPU-bound loops or blocking I/O inside async def handlers.",
+            ],
+            confidence="medium",
+            finding_type="observed",
+            affected_function="asyncio_event_loop",
+        )
+
+    recent_mem = (
+        db.query(AgentMetric)
+        .filter(AgentMetric.memory_mb >= 512.0)
+        .order_by(AgentMetric.recorded_at.desc())
+        .limit(5)
+        .all()
+    )
+    for m in recent_mem:
+        agent_obj = db.query(Agent).filter(Agent.id == m.agent_id).first()
+        app_name = agent_obj.name if agent_obj else f"agent-{m.agent_id}"
+        dedup = f"high_memory:{app_name}"
+        mem_val = float(m.memory_mb)
+        _upsert_recommendation(
+            db,
+            dedup_key=dedup,
+            category="high_memory_usage",
+            severity="critical" if mem_val >= 1024.0 else "warning",
+            title=f"Elevated RSS memory ({mem_val:.1f} MB) on {app_name}",
+            summary=(
+                f"Process memory on '{app_name}' reached {mem_val:.1f} MB RSS (>= 512 MB threshold)."
+            ),
+            evidence={
+                "affected_app": app_name,
+                "agent_id": m.agent_id,
+                "memory_mb": round(mem_val, 2),
+                "classification_reason": f"Suspected memory retention based on observed RSS {mem_val:.1f} MB (>= 512 MB).",
+            },
+            investigation_steps=[
+                "Inspect Python Profiler memory trend and check for unbounded in-memory caches or retained objects.",
+                "Verify request-scoped buffers are released after response completion.",
+            ],
+            confidence="medium",
+            finding_type="suspected",
+            affected_function=app_name,
+        )
 
     db.commit()
     return (
@@ -938,3 +1103,77 @@ def recommendation_to_response(rec: PerformanceRecommendation) -> Recommendation
         created_at=rec.created_at,
         updated_at=rec.updated_at,
     )
+
+
+def clear_demo_telemetry(db: Session) -> Dict[str, int]:
+    """
+    Remove explicitly-tagged demo telemetry (`trace-demo-*` and demo-only
+    services/recommendations) without touching genuine monitoring history.
+    """
+    demo_traces = db.query(Trace).filter(Trace.trace_id.like("trace-demo-%")).all()
+    demo_trace_ids = [t.trace_id for t in demo_traces]
+
+    deleted_recs = 0
+    if demo_trace_ids:
+        deleted_recs = (
+            db.query(PerformanceRecommendation)
+            .filter(PerformanceRecommendation.trace_id.in_(demo_trace_ids))
+            .delete(synchronize_session=False)
+        )
+
+    deleted_traces = len(demo_traces)
+    for t in demo_traces:
+        db.delete(t)
+    db.flush()
+
+    # Clean up demo-only ApmService nodes that have no remaining spans
+    demo_svc_keys = {
+        "app:orders-api",
+        "database:postgres-orders",
+        "external_http:payments-gateway",
+    }
+    deleted_services = 0
+    for svc in db.query(ApmService).filter(ApmService.service_key.in_(demo_svc_keys)).all():
+        has_real_spans = db.query(Span.id).filter(Span.service_id == svc.id).first() is not None
+        if not has_real_spans:
+            db.query(ServiceDependency).filter(
+                (ServiceDependency.source_service_id == svc.id)
+                | (ServiceDependency.target_service_id == svc.id)
+            ).delete(synchronize_session=False)
+            db.delete(svc)
+            deleted_services += 1
+
+    db.commit()
+    return {
+        "deleted_traces": deleted_traces,
+        "deleted_services": deleted_services,
+        "deleted_recommendations": int(deleted_recs),
+    }
+
+
+def get_platform_diagnostics(db: Session) -> Dict[str, Any]:
+    """Return non-sensitive runtime diagnostics for the Settings page."""
+    from app.core.config import get_settings
+    from app.db.session import check_database_connection
+    from app.services.monitor_service import refresh_agent_connection_states
+
+    settings = get_settings()
+    refresh_agent_connection_states(db)
+    return {
+        "app_name": settings.APP_NAME,
+        "app_version": settings.APP_VERSION,
+        "environment": settings.APP_ENV,
+        "database_connected": check_database_connection(),
+        "background_monitor_enabled": settings.ENABLE_BACKGROUND_MONITOR,
+        "monitor_interval_seconds": getattr(settings, "MONITOR_INTERVAL_SECONDS", 60),
+        "agent_offline_threshold_seconds": settings.AGENT_OFFLINE_THRESHOLD_SECONDS,
+        "total_websites": db.query(Website).count(),
+        "total_agents": db.query(Agent).count(),
+        "connected_agents": db.query(Agent).filter(Agent.status == "connected").count(),
+        "total_traces": db.query(Trace).count(),
+        "demo_traces": db.query(Trace).filter(Trace.trace_id.like("trace-demo-%")).count(),
+        "active_alerts": db.query(Alert).filter(Alert.is_resolved.is_(False)).count(),
+        "open_incidents": db.query(Incident)
+        .filter(Incident.status.in_(["open", "acknowledged"]))
+        .count(),
+    }
