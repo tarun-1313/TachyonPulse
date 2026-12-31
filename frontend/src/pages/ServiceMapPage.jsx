@@ -38,6 +38,7 @@ export default function ServiceMapPage({ searchQuery = "" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [healthFilter, setHealthFilter] = useState("all");
+  const [includeStale, setIncludeStale] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState(null);
 
   const svgRef = useRef(null);
@@ -47,7 +48,7 @@ export default function ServiceMapPage({ searchQuery = "" }) {
   const loadServiceMap = useCallback(async () => {
     try {
       setError("");
-      const data = await apmService.getServiceMap();
+      const data = await apmService.getServiceMap(includeStale);
       setMapData({ nodes: data?.nodes || [], edges: data?.edges || [] });
       if (data?.nodes?.length && !selectedNodeId) {
         setSelectedNodeId(data.nodes[0].id);
@@ -57,7 +58,7 @@ export default function ServiceMapPage({ searchQuery = "" }) {
     } finally {
       setLoading(false);
     }
-  }, [selectedNodeId]);
+  }, [selectedNodeId, includeStale]);
 
   useEffect(() => {
     loadServiceMap();
@@ -193,6 +194,17 @@ export default function ServiceMapPage({ searchQuery = "" }) {
               {status}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setIncludeStale((prev) => !prev)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+              includeStale
+                ? "bg-[#648CFF]/20 text-[#648CFF] ring-1 ring-[#648CFF]/40"
+                : "bg-[#1D2B40] text-[#8D9CB5] hover:text-[#E5ECF5]"
+            }`}
+          >
+            {includeStale ? "Showing Stale" : "Hide Stale"}
+          </button>
           <button
             type="button"
             onClick={loadServiceMap}
