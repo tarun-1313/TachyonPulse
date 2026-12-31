@@ -29,9 +29,11 @@ from app.schemas.apm import (
     TraceSummaryResponse,
 )
 from app.services.apm_service import (
+    clear_demo_telemetry,
     ensure_default_alert_rules,
     evaluate_metric_against_rules,
     generate_recommendations_from_telemetry,
+    get_platform_diagnostics,
     get_service_map,
     ingest_trace,
     recommendation_to_response,
@@ -49,9 +51,12 @@ router = APIRouter(prefix="/apm", tags=["APM"])
 
 
 @router.get("/service-map", response_model=ServiceMapResponse)
-def read_service_map(db: Session = Depends(get_db)) -> ServiceMapResponse:
+def read_service_map(
+    include_stale: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> ServiceMapResponse:
     """Return observed services and dependency edges from real telemetry."""
-    return get_service_map(db)
+    return get_service_map(db, include_stale=include_stale)
 
 
 # ---------------------------------------------------------------------------
@@ -301,3 +306,15 @@ def update_recommendation_status(
     db.commit()
     db.refresh(rec)
     return recommendation_to_response(rec)
+
+
+@router.delete("/demo")
+def delete_demo_telemetry(db: Session = Depends(get_db)) -> dict:
+    """Clear explicitly-tagged demo traces/services without deleting real history."""
+    return clear_demo_telemetry(db)
+
+
+@router.get("/diagnostics")
+def read_platform_diagnostics(db: Session = Depends(get_db)) -> dict:
+    """Return non-sensitive platform runtime & telemetry diagnostics."""
+    return get_platform_diagnostics(db)
