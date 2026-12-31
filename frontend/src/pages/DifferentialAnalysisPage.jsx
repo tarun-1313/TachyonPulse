@@ -1,12 +1,33 @@
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 export default function DifferentialAnalysisPage() {
-  // DAY 1: Commit selection
+  // Commit selection
   const [commitA, setCommitA] = useState("commit-a");
   const [commitB, setCommitB] = useState("commit-b");
 
-  // DAY 2: Summary cards
+  // Live streaming states
+  const [samples, setSamples] = useState(0);
+  const [isLive, setIsLive] = useState(true);
+  const [connected, setConnected] = useState(true);
+
+  // Automatically update sample counter
+  useEffect(() => {
+    if (!isLive || !connected) return;
+
+    const timer = setInterval(() => {
+      setSamples((previous) => previous + 10);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isLive, connected]);
+
+  // Reset samples
+  const reset = () => {
+    setSamples(0);
+  };
+
+  // Summary cards
   const summaryCards = [
     {
       title: "Regressed Functions",
@@ -14,7 +35,7 @@ export default function DifferentialAnalysisPage() {
       description: "Functions with increased CPU usage",
       icon: "📉",
       color: "#dc2626",
-      bg: "#fee2e2"
+      bg: "#fee2e2",
     },
     {
       title: "Improved Functions",
@@ -22,7 +43,7 @@ export default function DifferentialAnalysisPage() {
       description: "Functions with reduced CPU usage",
       icon: "📈",
       color: "#16a34a",
-      bg: "#dcfce7"
+      bg: "#dcfce7",
     },
     {
       title: "New Functions",
@@ -30,7 +51,7 @@ export default function DifferentialAnalysisPage() {
       description: "Newly added functions",
       icon: "✨",
       color: "#2563eb",
-      bg: "#dbeafe"
+      bg: "#dbeafe",
     },
     {
       title: "Removed Functions",
@@ -38,11 +59,11 @@ export default function DifferentialAnalysisPage() {
       description: "Functions removed from code",
       icon: "🗑️",
       color: "#9333ea",
-      bg: "#f3e8ff"
-    }
+      bg: "#f3e8ff",
+    },
   ];
 
-  // DAY 3: Function comparison data
+  // Function comparison data
   const comparisonData = [
     {
       id: 1,
@@ -50,7 +71,7 @@ export default function DifferentialAnalysisPage() {
       cpuA: 45,
       cpuB: 30,
       change: "-33.3%",
-      status: "Improved"
+      status: "Improved",
     },
     {
       id: 2,
@@ -58,7 +79,7 @@ export default function DifferentialAnalysisPage() {
       cpuA: 20,
       cpuB: 35,
       change: "+75%",
-      status: "Regressed"
+      status: "Regressed",
     },
     {
       id: 3,
@@ -66,7 +87,7 @@ export default function DifferentialAnalysisPage() {
       cpuA: 0,
       cpuB: 15,
       change: "New",
-      status: "New"
+      status: "New",
     },
     {
       id: 4,
@@ -74,7 +95,7 @@ export default function DifferentialAnalysisPage() {
       cpuA: 12,
       cpuB: 0,
       change: "Removed",
-      status: "Removed"
+      status: "Removed",
     },
     {
       id: 5,
@@ -82,7 +103,7 @@ export default function DifferentialAnalysisPage() {
       cpuA: 55,
       cpuB: 40,
       change: "-27.3%",
-      status: "Improved"
+      status: "Improved",
     },
     {
       id: 6,
@@ -90,10 +111,11 @@ export default function DifferentialAnalysisPage() {
       cpuA: 15,
       cpuB: 25,
       change: "+66.7%",
-      status: "Regressed"
-    }
+      status: "Regressed",
+    },
   ];
 
+  // Status colors
   const getStatusStyle = (status) => {
     switch (status) {
       case "Improved":
@@ -107,10 +129,11 @@ export default function DifferentialAnalysisPage() {
     }
   };
 
+  // Main component
   return (
     <div style={styles.page}>
 
-      {/* DAY 1: Heading */}
+      {/* Differential Analysis Heading */}
       <h1 style={styles.heading}>
         Differential Analysis
       </h1>
@@ -120,7 +143,7 @@ export default function DifferentialAnalysisPage() {
         and identify application bottlenecks.
       </p>
 
-      {/* DAY 1: Commit selectors */}
+      {/* Commit Selection */}
       <div style={styles.commitContainer}>
 
         <div style={styles.commitBox}>
@@ -159,14 +182,14 @@ export default function DifferentialAnalysisPage() {
 
       </div>
 
-      {/* Selected commits */}
+      {/* Selected Commits */}
       <div style={styles.selectedBox}>
         <h3>Selected Commits</h3>
         <p>Commit A: <b>{commitA}</b></p>
         <p>Commit B: <b>{commitB}</b></p>
       </div>
 
-      {/* DAY 2: Summary */}
+      {/* Comparison Summary */}
       <h2 style={styles.sectionHeading}>
         Comparison Summary
       </h2>
@@ -181,13 +204,13 @@ export default function DifferentialAnalysisPage() {
             key={index}
             style={{
               ...styles.card,
-              borderTop: `5px solid ${card.color}`
+              borderTop: `5px solid ${card.color}`,
             }}
           >
             <div
               style={{
                 ...styles.icon,
-                background: card.bg
+                background: card.bg,
               }}
             >
               {card.icon}
@@ -200,7 +223,7 @@ export default function DifferentialAnalysisPage() {
             <h1
               style={{
                 ...styles.count,
-                color: card.color
+                color: card.color,
               }}
             >
               {card.count}
@@ -213,7 +236,7 @@ export default function DifferentialAnalysisPage() {
         ))}
       </div>
 
-      {/* DAY 3: Function Comparison */}
+      {/* Function Comparison Table */}
       <div style={styles.tableContainer}>
 
         <h2 style={styles.sectionHeading}>
@@ -263,7 +286,7 @@ export default function DifferentialAnalysisPage() {
                           ? "#16a34a"
                           : item.status === "Regressed"
                           ? "#dc2626"
-                          : "#2563eb"
+                          : "#2563eb",
                     }}
                   >
                     {item.change}
@@ -273,7 +296,7 @@ export default function DifferentialAnalysisPage() {
                     <span
                       style={{
                         ...styles.status,
-                        ...getStatusStyle(item.status)
+                        ...getStatusStyle(item.status),
                       }}
                     >
                       {item.status}
@@ -288,47 +311,138 @@ export default function DifferentialAnalysisPage() {
         </div>
       </div>
 
+      {/* Live Streaming Section */}
+      <div style={styles.liveSection}>
+
+        <h1 style={styles.heading}>
+          Live Streaming
+        </h1>
+
+        <p style={styles.subtitle}>
+          Monitor application performance in real time.
+        </p>
+
+        {/* Live Cards */}
+        <div style={styles.liveContainer}>
+
+          <div style={styles.liveCard}>
+            <h3>Profiling Status</h3>
+            <h2 style={{
+              color: isLive ? "#22c55e" : "#f59e0b",
+            }}>
+              {isLive ? "● LIVE" : "● PAUSED"}
+            </h2>
+          </div>
+
+          <div style={styles.liveCard}>
+            <h3>Connection Status</h3>
+            <h2 style={{
+              color: connected ? "#22c55e" : "#ef4444",
+            }}>
+              {connected ? "● Connected" : "● Disconnected"}
+            </h2>
+          </div>
+
+          <div style={styles.liveCard}>
+            <h3>Sample Counter</h3>
+            <h2 style={{ color: "#38bdf8" }}>
+              {samples.toLocaleString()}
+            </h2>
+          </div>
+
+        </div>
+
+        {/* Streaming Controls */}
+        <div style={styles.controls}>
+
+          <h2>Streaming Controls</h2>
+
+          <button
+            onClick={() => setIsLive(!isLive)}
+            style={styles.button}
+          >
+            {isLive ? "Pause Profiling" : "Resume Profiling"}
+          </button>
+
+          <button
+            onClick={() => setConnected(!connected)}
+            style={styles.button}
+          >
+            {connected ? "Disconnect" : "Reconnect"}
+          </button>
+
+          <button
+            onClick={reset}
+            style={styles.button}
+          >
+            Reset Samples
+          </button>
+
+        </div>
+
+        {/* Live Activity */}
+        <div style={styles.activity}>
+
+          <h2>Live Activity</h2>
+
+          <p>
+            {connected
+              ? isLive
+                ? "Profiling data is being collected..."
+                : "Profiling is paused."
+              : "Connection lost. Reconnect to continue."}
+          </p>
+
+          <p>
+            Total Samples Collected: <b>{samples}</b>
+          </p>
+
+        </div>
+
+      </div>
+
     </div>
   );
 }
 
-// CSS styles
+// CSS Styles
 const styles = {
+
   page: {
     padding: "30px",
     minHeight: "100vh",
     background: "#f8fafc",
     color: "#1e293b",
-    fontFamily: "Arial, sans-serif"
+    fontFamily: "Arial, sans-serif",
   },
 
   heading: {
     fontSize: "30px",
     fontWeight: "bold",
-    marginBottom: "10px"
+    marginBottom: "10px",
   },
 
   subtitle: {
     color: "#64748b",
     marginBottom: "25px",
-    lineHeight: "1.6"
+    lineHeight: "1.6",
   },
 
   commitContainer: {
     display: "flex",
     flexWrap: "wrap",
     gap: "25px",
-    marginBottom: "25px"
+    marginBottom: "25px",
   },
 
   commitBox: {
     display: "flex",
     flexDirection: "column",
-    gap: "10px"
+    gap: "10px",
   },
 
   label: {
-    fontWeight: "bold"
+    fontWeight: "bold",
   },
 
   select: {
@@ -338,33 +452,32 @@ const styles = {
     borderRadius: "8px",
     background: "white",
     color: "#1e293b",
-    cursor: "pointer"
+    cursor: "pointer",
   },
 
   selectedBox: {
     background: "#e0f2fe",
     padding: "18px",
     borderRadius: "10px",
-    marginBottom: "30px"
+    marginBottom: "30px",
   },
 
   sectionHeading: {
     fontSize: "23px",
-    marginBottom: "10px"
+    marginBottom: "10px",
   },
 
   cardContainer: {
     display: "grid",
-    gridTemplateColumns:
-      "repeat(auto-fit, minmax(220px, 1fr))",
-    gap: "20px"
+    gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+    gap: "20px",
   },
 
   card: {
     background: "white",
     padding: "22px",
     borderRadius: "12px",
-    boxShadow: "0 3px 10px rgba(0,0,0,0.06)"
+    boxShadow: "0 3px 10px rgba(0,0,0,0.06)",
   },
 
   icon: {
@@ -374,22 +487,22 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "10px",
-    fontSize: "25px"
+    fontSize: "25px",
   },
 
   cardTitle: {
     fontSize: "17px",
-    marginTop: "15px"
+    marginTop: "15px",
   },
 
   count: {
     fontSize: "35px",
-    margin: "12px 0"
+    margin: "12px 0",
   },
 
   description: {
     fontSize: "13px",
-    color: "#64748b"
+    color: "#64748b",
   },
 
   tableContainer: {
@@ -397,27 +510,27 @@ const styles = {
     padding: "25px",
     borderRadius: "12px",
     marginTop: "30px",
-    boxShadow: "0 3px 10px rgba(0,0,0,0.06)"
+    boxShadow: "0 3px 10px rgba(0,0,0,0.06)",
   },
 
   table: {
     width: "100%",
     borderCollapse: "collapse",
     textAlign: "left",
-    minWidth: "700px"
+    minWidth: "700px",
   },
 
   th: {
     background: "#f1f5f9",
     padding: "15px",
     borderBottom: "2px solid #cbd5e1",
-    fontSize: "14px"
+    fontSize: "14px",
   },
 
   td: {
     padding: "15px",
     borderBottom: "1px solid #e2e8f0",
-    fontSize: "14px"
+    fontSize: "14px",
   },
 
   status: {
@@ -425,6 +538,54 @@ const styles = {
     padding: "6px 12px",
     borderRadius: "20px",
     fontSize: "12px",
-    fontWeight: "bold"
-  }
+    fontWeight: "bold",
+  },
+
+  liveSection: {
+    marginTop: "40px",
+    padding: "25px",
+    background: "#111827",
+    color: "white",
+    borderRadius: "15px",
+  },
+
+  liveContainer: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "20px",
+    marginTop: "25px",
+  },
+
+  liveCard: {
+    background: "#1f2937",
+    padding: "22px",
+    borderRadius: "12px",
+    minWidth: "190px",
+    flex: "1",
+  },
+
+  controls: {
+    background: "#1f2937",
+    padding: "22px",
+    borderRadius: "12px",
+    marginTop: "25px",
+  },
+
+  button: {
+    padding: "12px 18px",
+    margin: "8px",
+    background: "#2563eb",
+    color: "white",
+    border: "none",
+    borderRadius: "7px",
+    cursor: "pointer",
+  },
+
+  activity: {
+    background: "#1f2937",
+    padding: "22px",
+    borderRadius: "12px",
+    marginTop: "25px",
+  },
+
 };
