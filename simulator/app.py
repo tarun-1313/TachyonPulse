@@ -1,12 +1,28 @@
 """TachyonPulse Target Workload Simulator — independent FastAPI app (port 8001)."""
 
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from datetime import datetime, timezone
 import logging
 import os
 from typing import AsyncIterator
 
 from fastapi import FastAPI, HTTPException, Query, status
+
+try:
+    if os.getenv("TACHYONPULSE_PROFILE") == "1":
+        from apm_tracer import TachyonASGIMiddleware, trace_span  # type: ignore
+    else:
+        TachyonASGIMiddleware = None  # type: ignore
+        trace_span = None  # type: ignore
+except ImportError:
+    TachyonASGIMiddleware = None  # type: ignore
+    trace_span = None  # type: ignore
+
+
+def _span(op: str, service: str = "tachyonpulse-simulator", kind: str = "internal"):
+    if trace_span is not None:
+        return trace_span(op, service_name=service, span_kind=kind)
+    return nullcontext()
 
 from workloads.async_tasks import (
     run_async_workload,
@@ -50,6 +66,9 @@ app = FastAPI(
     ),
     lifespan=lifespan,
 )
+
+if TachyonASGIMiddleware is not None:
+    app.add_middleware(TachyonASGIMiddleware, service_name="tachyonpulse-simulator")
 
 
 @app.get("/", tags=["Root"], summary="Simulator overview")
@@ -154,7 +173,8 @@ async def workload_async(
     ),
 ) -> dict:
     """Run multiple asyncio tasks concurrently."""
-    return await run_async_workload(tasks=tasks, delay_seconds=delay_seconds)
+    with _span("run_async_workload", kind="internal"):
+        return await run_async_workload(tasks=tasks, delay_seconds=delay_seconds)
 
 
 @app.get(
@@ -176,4 +196,15 @@ async def workload_blocking(
     Calls synchronous time.sleep() inside an async endpoint to demonstrate
     how blocking calls stall the asyncio event loop for profiler testing.
     """
-    return run_blocking_workload(duration)
+    with _span("run_blocking_workload", kind="internal"):
+        return run_blocking_workload(duration)
+
+
+@app.get("/workload/error", tags=["Workloads"], summary="Intentional error trace demonstration")
+async def workload_error() -> dict:
+    """Raise a controlled 500 error for distributed tracing error inspection."""
+    with _span("simulate_downstream_failure", service="simulator-worker", kind="internal"):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Simulated downstream failure for tracing verification",
+        )
