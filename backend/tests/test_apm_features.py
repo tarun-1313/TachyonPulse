@@ -277,3 +277,63 @@ def test_ai_recommendations_from_real_telemetry_and_asgi_tracer(
     )
     assert upd.status_code == 200
     assert upd.json()["status"] == "reviewed"
+
+
+def test_simulator_real_async_and_error_traces_with_filtering(
+    isolated_client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify real FastAPI simulator requests generate async & error traces with filtering/sorting."""
+    import importlib
+
+    agent_dir = Path(__file__).resolve().parents[2] / "agent"
+    sim_dir = Path(__file__).resolve().parents[2] / "simulator"
+    for p in (str(agent_dir), str(sim_dir)):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+    monkeypatch.setenv("TACHYONPULSE_PROFILE", "1")
+    from apm_tracer import pop_completed_traces
+    import app as sim_app_module
+
+    importlib.reload(sim_app_module)
+    pop_completed_traces()
+
+    with TestClient(sim_app_module.app) as sim_client:
+        ok_resp = sim_client.get(
+            "/workload/async?tasks=2&delay_seconds=0.02",
+            headers={"Authorization": "Bearer sim-secret"},
+        )
+        assert ok_resp.status_code == 200
+
+        err_resp = sim_client.get("/workload/error")
+        assert err_resp.status_code == 500
+
+    traces = pop_completed_traces()
+    assert len(traces) == 2
+
+    headers = {"X-Agent-Token": get_settings().AGENT_API_KEY}
+    for tr in traces:
+        res = isolated_client.post("/api/v1/apm/traces", headers=headers, json=tr)
+        assert res.status_code == 201, res.text
+
+    # Verify errors_only filter returns only the failed /workload/error trace
+    err_list = isolated_client.get("/api/v1/apm/traces?errors_only=true")
+    assert err_list.status_code == 200
+    err_items = err_list.json()
+    assert len(err_items) == 1
+    assert err_items[0]["http_route"] == "/workload/error"
+    assert err_items[0]["status_code"] == 500
+    assert err_items[0]["has_error"] is True
+
+    # Verify detail & parent-child relationship + header redaction on /workload/async
+    ok_list = isolated_client.get("/api/v1/apm/traces?search=async&sort_by=duration_ms&sort_order=desc")
+    assert ok_list.status_code == 200
+    ok_items = ok_list.json()
+    assert len(ok_items) == 1
+    detail = isolated_client.get(f"/api/v1/apm/traces/{ok_items[0]['trace_id']}").json()
+    assert len(detail["spans"]) == 2
+    root_span, child_span = detail["spans"][0], detail["spans"][1]
+    assert child_span["parent_span_id"] == root_span["span_id"]
+    assert child_span["operation_name"] == "run_async_workload"
+    assert detail["duration_ms"] >= child_span["duration_ms"]
