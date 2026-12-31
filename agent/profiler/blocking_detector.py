@@ -17,6 +17,27 @@ IDLE_LOOP_FUNCTIONS = {
     "acquire",
 }
 
+PROFILER_INTERNAL_FUNCTIONS = {
+    "_patched_run_forever",
+    "_patched_close",
+    "_collect_async_threadsafe",
+    "_on_loop",
+    "_sample_loop",
+    "_flush_loop",
+}
+
+
+def _is_profiler_frame(function_name: str, filename: str) -> bool:
+    """Return True if the frame belongs to TachyonPulse's own profiler/agent."""
+    if function_name in PROFILER_INTERNAL_FUNCTIONS:
+        return True
+    lower_file = filename.replace("\\", "/").lower()
+    return (
+        lower_file.endswith("/agent/sitecustomize.py")
+        or lower_file.endswith("/agent/apm_tracer.py")
+        or "/agent/profiler/" in lower_file
+    )
+
 
 def _is_idle_event_loop_frame(function_name: str, filename: str) -> bool:
     """Return True if the frame is asyncio's own idle event-loop polling."""
@@ -61,14 +82,24 @@ def analyze_event_loop_thread_stack(
     leaf = frames[-1]
     if _is_idle_event_loop_frame(leaf["function_name"], leaf["filename"]):
         return None
+    if _is_profiler_frame(leaf["function_name"], leaf["filename"]):
+        return None
 
-    # Identify user/application route frame (prefer non-stdlib/non-site-packages)
-    caller = leaf
+    # Identify user/application route frame (exclude stdlib, site-packages, and profiler frames)
+    caller: Optional[Dict[str, Any]] = None
     for frame in reversed(frames):
         fname = frame["filename"].replace("\\", "/").lower()
-        if "/site-packages/" not in fname and "/lib/" not in fname and "<" not in fname:
+        if (
+            "/site-packages/" not in fname
+            and "/lib/" not in fname
+            and "<" not in fname
+            and not _is_profiler_frame(frame["function_name"], frame["filename"])
+        ):
             caller = frame
             break
+
+    if caller is None:
+        return None
 
     source_line = linecache.getline(
         caller["filename"], caller["line_number"]
