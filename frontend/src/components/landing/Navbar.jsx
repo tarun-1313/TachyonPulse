@@ -7,7 +7,8 @@ import { MOTION_EASE } from "./MotionPrimitives";
 const NAV_LINKS = [
   { id: "features", label: "Features", href: "#features" },
   { id: "solutions", label: "Solutions", href: "#solutions" },
-  { id: "faq", label: "Resources", href: "#faq" },
+  { id: "workflow", label: "How It Works", href: "#workflow" },
+  { id: "faq", label: "Documentation", href: "#faq" },
 ];
 
 export default function Navbar() {
@@ -79,9 +80,14 @@ export default function Navbar() {
               <path d="M3 12h4l3-7 4 14 3-7h4" />
             </svg>
           </motion.div>
-          <span className="text-base font-semibold tracking-tight text-[#E5ECF5] transition-colors group-hover:text-[#648CFF]">
-            TachyonPulse
-          </span>
+          <div className="flex flex-col leading-tight">
+            <span className="text-base font-semibold tracking-tight text-[#E5ECF5] transition-colors group-hover:text-[#648CFF]">
+              TachyonPulse
+            </span>
+            <span className="text-[10px] font-medium text-[#8E9FB8]">
+              Python APM &amp; Observability
+            </span>
+          </div>
         </Link>
 
         {/* Center Navigation */}
@@ -101,7 +107,7 @@ export default function Navbar() {
                   : "text-[#C5D1E3] hover:text-[#E5ECF5]"
               }`}
             >
-              Product
+              Platform
               <ChevronDown
                 className={`h-3.5 w-3.5 text-[#8E9FB8] transition-transform duration-200 ${
                   productOpen ? "rotate-180 text-[#45D6C5]" : ""
