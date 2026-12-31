@@ -272,10 +272,10 @@ describe("App Navigation", () => {
 
     render(<App />);
     expect(
-      screen.getByText(/Your Applications\. Every Signal\./i)
+      screen.getByText(/See Inside Your Application\./i)
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Explore Dashboard"));
+    fireEvent.click(screen.getByText("Explore the Platform"));
     await waitFor(() => {
       expect(screen.getByText("Total Websites")).toBeInTheDocument();
     });
