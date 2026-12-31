@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   AlertTriangle,
@@ -68,6 +69,8 @@ function computeSpanOffsetMs(span, trace) {
 }
 
 export default function TracingPage({ searchQuery = "" }) {
+  const [searchParams] = useSearchParams();
+  const initialTraceId = searchParams.get("traceId");
   const [traces, setTraces] = useState([]);
   const [selectedTrace, setSelectedTrace] = useState(null);
   const [selectedSpan, setSelectedSpan] = useState(null);
@@ -125,10 +128,12 @@ export default function TracingPage({ searchQuery = "" }) {
   }, [loadTraces]);
 
   useEffect(() => {
-    if (traces.length > 0 && !selectedTrace) {
+    if (initialTraceId) {
+      selectTrace(initialTraceId);
+    } else if (traces.length > 0 && !selectedTrace) {
       selectTrace(traces[0].trace_id);
     }
-  }, [traces, selectedTrace, selectTrace]);
+  }, [initialTraceId, traces, selectedTrace, selectTrace]);
 
   const filteredTraces = useMemo(() => {
     const q = (localSearch || searchQuery).trim().toLowerCase();
@@ -275,11 +280,18 @@ export default function TracingPage({ searchQuery = "" }) {
                       <span className="truncate text-sm font-medium text-[#E5ECF5]">
                         {trace.root_operation}
                       </span>
-                      {trace.has_error ? (
-                        <AlertCircle className="h-4 w-4 shrink-0 text-[#F16D83]" />
-                      ) : (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#45D6C5]" />
-                      )}
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {trace.trace_id.startsWith("trace-demo-") && (
+                          <span className="rounded bg-[#F5B85B]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#F5B85B]">
+                            DEMO
+                          </span>
+                        )}
+                        {trace.has_error ? (
+                          <AlertCircle className="h-4 w-4 text-[#F16D83]" />
+                        ) : (
+                          <CheckCircle2 className="h-4 w-4 text-[#45D6C5]" />
+                        )}
+                      </div>
                     </div>
                     <div className="mt-1.5 flex items-center justify-between text-xs text-[#8D9CB5]">
                       <span className="inline-flex items-center gap-1">
