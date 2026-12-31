@@ -306,6 +306,14 @@ def ingest_trace(db: Session, payload: TraceIngestRequest) -> Trace:
     created_spans: List[Tuple[Span, Any]] = []
 
     for sp in payload.spans:
+        existing_span = (
+            db.query(Span)
+            .filter(Span.trace_id == trace.trace_id, Span.span_id == sp.span_id)
+            .first()
+        )
+        if existing_span is not None:
+            continue
+
         svc_type = sp.service_type
         if sp.span_kind == "db":
             svc_type = "database"
@@ -330,6 +338,14 @@ def ingest_trace(db: Session, payload: TraceIngestRequest) -> Trace:
         span_service_by_id[sp.span_id] = sp_svc.id
         sanitized_attrs = sanitize_attributes(sp.attributes)
 
+        sp_started = sp.started_at or now
+        sp_ended = sp.ended_at or now
+        computed_offset = sp.start_offset_ms
+        if computed_offset == 0.0 and sp.started_at and trace.started_at:
+            delta_ms = (sp.started_at - trace.started_at).total_seconds() * 1000.0
+            if delta_ms > 0:
+                computed_offset = round(delta_ms, 3)
+
         span_row = Span(
             trace_id=trace.trace_id,
             span_id=sp.span_id,
@@ -342,10 +358,10 @@ def ingest_trace(db: Session, payload: TraceIngestRequest) -> Trace:
             error_message=sp.error_message,
             filename=sp.filename,
             line_number=sp.line_number,
-            start_offset_ms=sp.start_offset_ms,
+            start_offset_ms=computed_offset,
             duration_ms=sp.duration_ms,
-            started_at=sp.started_at or now,
-            ended_at=sp.ended_at or now,
+            started_at=sp_started,
+            ended_at=sp_ended,
             attributes_json=json.dumps(sanitized_attrs),
         )
         db.add(span_row)
@@ -399,6 +415,9 @@ def ingest_trace(db: Session, payload: TraceIngestRequest) -> Trace:
             agent_id=agent.id if agent else None,
             context_detail=payload.error_message or f"Failed trace {payload.trace_id}",
         )
+
+    if any(sp.span_kind in {"db", "client"} and sp.duration_ms >= 100.0 for sp in payload.spans):
+        generate_recommendations_from_telemetry(db)
 
     return trace
 
@@ -658,20 +677,24 @@ def _upsert_recommendation(
     service_id: Optional[int] = None,
 ) -> PerformanceRecommendation:
     now = utc_now()
+    safe_dedup = dedup_key[:240]
+    safe_title = title[:240]
+    safe_func = affected_function[:200] if affected_function else None
+    safe_line = int(line_number or 0)
     rec = (
         db.query(PerformanceRecommendation)
-        .filter(PerformanceRecommendation.dedup_key == dedup_key)
+        .filter(PerformanceRecommendation.dedup_key == safe_dedup)
         .first()
     )
     if rec is None:
         rec = PerformanceRecommendation(
             category=category,
             severity=severity,
-            title=title,
+            title=safe_title,
             summary=summary,
-            affected_function=affected_function,
+            affected_function=safe_func,
             filename=filename,
-            line_number=line_number,
+            line_number=safe_line,
             trace_id=trace_id,
             service_id=service_id,
             evidence_json=json.dumps(evidence),
@@ -679,17 +702,20 @@ def _upsert_recommendation(
             confidence=confidence,
             finding_type=finding_type,
             status="active",
-            dedup_key=dedup_key,
+            dedup_key=safe_dedup,
             created_at=now,
             updated_at=now,
         )
         db.add(rec)
+        db.flush()
     else:
         rec.severity = severity
+        rec.title = safe_title
         rec.summary = summary
         rec.evidence_json = json.dumps(evidence)
         rec.investigation_steps_json = json.dumps(investigation_steps)
         rec.updated_at = now
+        db.flush()
     return rec
 
 
