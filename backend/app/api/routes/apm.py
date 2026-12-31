@@ -78,22 +78,31 @@ def create_trace(
 def list_traces(
     service_id: Optional[int] = Query(default=None),
     has_error: Optional[bool] = Query(default=None),
+    errors_only: Optional[bool] = Query(default=None),
     search: Optional[str] = Query(default=None),
+    sort_by: str = Query(default="started_at"),
+    sort_order: str = Query(default="desc"),
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db),
 ) -> List[TraceSummaryResponse]:
-    """List recent distributed traces with optional filters."""
+    """List recent distributed traces with optional filters and sorting."""
     q = db.query(Trace)
     if service_id is not None:
         q = q.filter(Trace.service_id == service_id)
-    if has_error is not None:
-        q = q.filter(Trace.has_error.is_(has_error))
+    if errors_only is True or has_error is True:
+        q = q.filter(Trace.has_error.is_(True))
+    elif has_error is False:
+        q = q.filter(Trace.has_error.is_(False))
     if search and search.strip():
         pattern = f"%{search.strip()}%"
         q = q.filter(
-            Trace.root_operation.ilike(pattern) | Trace.trace_id.ilike(pattern)
+            Trace.root_operation.ilike(pattern)
+            | Trace.trace_id.ilike(pattern)
+            | Trace.http_route.ilike(pattern)
         )
-    rows = q.order_by(Trace.started_at.desc()).limit(limit).all()
+    sort_col = Trace.duration_ms if sort_by == "duration_ms" else Trace.started_at
+    order_expr = sort_col.asc() if sort_order == "asc" else sort_col.desc()
+    rows = q.order_by(order_expr).limit(limit).all()
     return [trace_to_summary(db, t) for t in rows]
 
 
