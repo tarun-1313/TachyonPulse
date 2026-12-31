@@ -174,6 +174,43 @@ export default function PythonProfilingSection() {
             {({ inView }) => <FlameGraph3D inView={inView} canRender3D />}
           </Canvas3DWrapper>
         </Reveal>
+
+        {/* Performance Investigation Demonstration (Controlled Demo) */}
+        <Reveal className="mt-12 rounded-2xl border border-white/[0.07] bg-[#111C2D]/90 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-4">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#F5B85B]">
+                Controlled Demonstration
+              </span>
+              <h3 className="mt-1 text-lg font-bold text-[#E5ECF5]">
+                From Hidden Bottleneck to Clear Insight.
+              </h3>
+            </div>
+            <span className="rounded-full border border-[#F5B85B]/30 bg-[#F5B85B]/10 px-3 py-1 text-[11px] font-medium text-[#F5B85B]">
+              Illustrative Demo Walkthrough
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            {[
+              { step: "1. Execute", detail: "Async FastAPI route hits time.sleep(0.05)" },
+              { step: "2. Loop Lag", detail: "Watchdog measures >50ms event-loop stall" },
+              { step: "3. Source", detail: "Identifies async_tasks.py:45 caller" },
+              { step: "4. Stack", detail: "Captures thread & coroutine await chain" },
+              { step: "5. Flame Graph", detail: "Highlights blocking frame in stack view" },
+              { step: "6. Recommend", detail: "Suggests asyncio.sleep / to_thread()" },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="rounded-xl border border-white/[0.06] bg-[#0B1221] p-3"
+              >
+                <div className="text-xs font-semibold text-[#45D6C5]">{item.step}</div>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#8E9FB8]">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   );
