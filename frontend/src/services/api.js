@@ -50,8 +50,9 @@ export const dashboardService = {
     const response = await apiClient.get("/api/v1/dashboard/charts");
     return response.data;
   },
-  async getReports() {
-    const response = await apiClient.get("/api/v1/dashboard/reports");
+  async getReports(days = 7) {
+    const params = days ? { days } : {};
+    const response = await apiClient.get("/api/v1/dashboard/reports", { params });
     return response.data;
   },
 };
@@ -63,6 +64,10 @@ export const agentsService = {
   },
   async getAgentMetrics(agentId) {
     const response = await apiClient.get(`/api/v1/agents/${agentId}/metrics`);
+    return response.data;
+  },
+  async cleanupStaleAgents() {
+    const response = await apiClient.post("/api/v1/agents/cleanup-stale");
     return response.data;
   },
 };
@@ -152,8 +157,18 @@ export const differentialService = {
 };
 
 export const apmService = {
-  async getServiceMap() {
-    const response = await apiClient.get("/api/v1/apm/service-map");
+  async getServiceMap(includeStale = false) {
+    const response = await apiClient.get("/api/v1/apm/service-map", {
+      params: { include_stale: includeStale },
+    });
+    return response.data;
+  },
+  async clearDemoTelemetry() {
+    const response = await apiClient.delete("/api/v1/apm/demo");
+    return response.data;
+  },
+  async getDiagnostics() {
+    const response = await apiClient.get("/api/v1/apm/diagnostics");
     return response.data;
   },
   async listTraces(params = {}) {
