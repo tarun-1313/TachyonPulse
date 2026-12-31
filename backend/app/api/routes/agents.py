@@ -344,3 +344,60 @@ def get_agent_metrics(
         .all()
     )
     return list(reversed(samples))
+
+
+@router.post("/cleanup-stale")
+def cleanup_stale_agents(db: Session = Depends(get_db)) -> dict:
+    """
+    Safely remove disconnected agent registrations while preserving all
+    historical profiling sessions and resolving their stale disconnect alerts.
+    """
+    from app.models.apm import ApmService, Incident, Trace
+    from app.models.profiling import BlockingFinding, ProfilingSession
+
+    refresh_agent_connection_states(db)
+    stale_agents = db.query(Agent).filter(Agent.status != "connected").all()
+    stale_ids = [a.id for a in stale_agents]
+    if not stale_ids:
+        return {"removed_agents": 0, "resolved_alerts": 0}
+
+    # Preserve historical profiling sessions, findings, and traces by detaching FK
+    db.query(ProfilingSession).filter(
+        ProfilingSession.agent_id.in_(stale_ids)
+    ).update({ProfilingSession.agent_id: None}, synchronize_session=False)
+    db.query(BlockingFinding).filter(
+        BlockingFinding.agent_id.in_(stale_ids)
+    ).update({BlockingFinding.agent_id: None}, synchronize_session=False)
+    db.query(Trace).filter(Trace.agent_id.in_(stale_ids)).update(
+        {Trace.agent_id: None}, synchronize_session=False
+    )
+    db.query(Incident).filter(Incident.agent_id.in_(stale_ids)).update(
+        {Incident.agent_id: None}, synchronize_session=False
+    )
+    db.query(ApmService).filter(ApmService.agent_id.in_(stale_ids)).update(
+        {ApmService.agent_id: None}, synchronize_session=False
+    )
+
+    resolved_alerts = (
+        db.query(Alert)
+        .filter(Alert.agent_id.in_(stale_ids), Alert.is_resolved.is_(False))
+        .update(
+            {
+                Alert.is_resolved: True,
+                Alert.resolved_at: utc_now(),
+                Alert.agent_id: None,
+            },
+            synchronize_session=False,
+        )
+    )
+    db.query(Alert).filter(Alert.agent_id.in_(stale_ids)).update(
+        {Alert.agent_id: None}, synchronize_session=False
+    )
+
+    for a in stale_agents:
+        db.delete(a)
+    db.commit()
+    return {
+        "removed_agents": len(stale_ids),
+        "resolved_alerts": int(resolved_alerts),
+    }
