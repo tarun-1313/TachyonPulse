@@ -8,7 +8,7 @@ import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
 
 const HeroParticleField3D = lazy(() => import("./HeroParticleField3D"));
 
-const GRADIENT_PHRASE = "Find What Slows It Down.";
+const GRADIENT_PHRASE = "Every Python Application.";
 
 export default function HeroSection() {
   const mouseX = useMotionValue(0);
@@ -92,9 +92,9 @@ export default function HeroSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.08, ease: MOTION_EASE }}
-            className="mt-6 text-4xl font-bold tracking-tight text-[#E5ECF5] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]"
+            className="mt-6 text-4xl font-bold tracking-tight text-[#E5ECF5] sm:text-5xl lg:text-[3.3rem] lg:leading-[1.08]"
           >
-            See Inside Your Application.{" "}
+            Complete Visibility Into{" "}
             <span className="inline-block bg-gradient-to-r from-[#45D6C5] via-[#648CFF] to-[#A78BFA] bg-clip-text text-transparent">
               {GRADIENT_PHRASE.split("").map((ch, idx) => (
                 <motion.span
@@ -120,9 +120,9 @@ export default function HeroSection() {
             transition={{ duration: 0.55, delay: 0.22, ease: MOTION_EASE }}
             className="mt-6 max-w-lg text-base leading-relaxed text-[#8E9FB8] sm:text-lg"
           >
-            TachyonPulse gives developers real-time visibility into Python
-            applications through intelligent profiling, distributed tracing,
-            performance monitoring and evidence-backed optimization insights.
+            Monitor websites, profile Python applications, trace requests and
+            uncover performance bottlenecks through one unified observability
+            platform.
           </motion.p>
 
           <motion.div
@@ -136,28 +136,39 @@ export default function HeroSection() {
                 to="/dashboard"
                 className="group inline-flex items-center gap-2 rounded-xl bg-[#45D6C5] px-6 py-3.5 text-sm font-semibold text-[#080D18] shadow-lg shadow-[#45D6C5]/20 transition-all hover:bg-[#5DE0D1] hover:shadow-[#45D6C5]/30"
               >
-                Explore the Platform
+                Explore Platform
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
             </motion.div>
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <a
-                href="#workflow"
+              <Link
+                to="/register"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/[0.1] bg-[#111C2D]/70 px-6 py-3.5 text-sm font-semibold text-[#E5ECF5] backdrop-blur-md transition-colors hover:border-white/[0.2] hover:bg-[#1D2B40]"
               >
-                View How It Works
-              </a>
+                Get Started
+              </Link>
             </motion.div>
           </motion.div>
 
-          <motion.p
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="mt-7 text-xs font-medium text-[#6F829E]"
+            className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#8E9FB8]"
           >
-            Built for Python Developers · Real-Time Profiling · Application Observability
-          </motion.p>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#45D6C5]" />
+              Python Application Monitoring
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#648CFF]" />
+              Async-Aware Profiling
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]" />
+              Distributed Tracing
+            </span>
+          </motion.div>
         </div>
 
         {/* Right: Multi-Layered Floating 3D Observatory Dashboard */}
