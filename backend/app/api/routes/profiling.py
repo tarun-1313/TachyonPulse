@@ -1,8 +1,8 @@
 """Profiling sessions, folded stack profiles, and blocking-call findings routes."""
 
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -753,3 +753,137 @@ def get_comparison_result(
             detail="Profiling comparison not found.",
         )
     return comparison_to_response(db, comp)
+
+
+# ---------------------------------------------------------------------------
+# Week 4: Hung-Process Snapshots & Python Runtime Capabilities
+# ---------------------------------------------------------------------------
+
+
+@router.get("/capabilities")
+def get_runtime_capabilities() -> Dict[str, Any]:
+    """Report verified Python runtime profiling capabilities & version support."""
+    from pathlib import Path
+    import sys
+
+    agent_dir = Path(__file__).resolve().parents[3] / "agent"
+    if str(agent_dir) not in sys.path:
+        sys.path.insert(0, str(agent_dir))
+    from profiler.hung_dump import get_profiler_capabilities
+
+    return get_profiler_capabilities()
+
+
+@router.get("/hung-snapshots/pending")
+def poll_pending_hung_snapshot(
+    agent_name: str = Query(..., min_length=2),
+    _token: str = Depends(verify_agent_token),
+    db: Session = Depends(get_db),
+) -> Optional[Dict[str, Any]]:
+    """Agent polls for a pending one-shot hung-process snapshot trigger."""
+    from app.services.hung_snapshot_service import (
+        get_pending_snapshot_for_agent,
+        snapshot_to_dict,
+    )
+
+    snap = get_pending_snapshot_for_agent(db, agent_name)
+    return snapshot_to_dict(snap) if snap else None
+
+
+@router.post("/hung-snapshots/trigger", status_code=status.HTTP_201_CREATED)
+def trigger_hung_snapshot(
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Arm a one-shot hung-process snapshot on a qualifying health-check timeout."""
+    from app.services.hung_snapshot_service import (
+        evaluate_health_timeout_for_snapshot,
+        snapshot_to_dict,
+    )
+
+    target_name = str(payload.get("application_name") or "target-app")
+    status_detail = str(payload.get("status_detail") or "timeout")
+    snap = evaluate_health_timeout_for_snapshot(
+        db,
+        target_name=target_name,
+        status_detail=status_detail,
+        error_message=payload.get("error_message"),
+        website_id=payload.get("website_id"),
+        agent_id=payload.get("agent_id"),
+        process_id=payload.get("process_id"),
+        timeout_ms=payload.get("timeout_ms"),
+    )
+    if snap is None:
+        return {"triggered": False, "reason": "Skipped (non-timeout or active cooldown/episode)."}
+    return {"triggered": True, "snapshot": snapshot_to_dict(snap)}
+
+
+@router.post("/hung-snapshots", status_code=status.HTTP_201_CREATED)
+def ingest_hung_snapshot(
+    payload: Dict[str, Any] = Body(...),
+    _token: str = Depends(verify_agent_token),
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Persist captured thread & coroutine tracebacks from an authenticated agent."""
+    from app.services.hung_snapshot_service import (
+        snapshot_to_dict,
+        submit_hung_snapshot_capture,
+    )
+
+    snap = submit_hung_snapshot_capture(
+        db,
+        snapshot_id=payload.get("snapshot_id"),
+        agent_name=payload.get("agent_name"),
+        application_name=payload.get("application_name"),
+        process_id=payload.get("process_id"),
+        trigger_reason=str(payload.get("trigger_reason") or "health_check_timeout"),
+        threads=payload.get("threads") or [],
+        coroutines=payload.get("coroutines") or [],
+        collection_duration_ms=float(payload.get("collection_duration_ms") or 0.0),
+        metadata=payload.get("metadata"),
+        error_message=payload.get("error_message"),
+    )
+    return snapshot_to_dict(snap, include_traces=True)
+
+
+@router.get("/hung-snapshots")
+def list_hung_snapshots(
+    search: Optional[str] = Query(default=None),
+    status_filter: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+) -> List[Dict[str, Any]]:
+    """List hung-process diagnostic snapshots with search and status filtering."""
+    from app.models.apm import HungProcessSnapshot
+    from app.services.hung_snapshot_service import snapshot_to_dict
+
+    q = db.query(HungProcessSnapshot)
+    if status_filter and status_filter != "all":
+        q = q.filter(HungProcessSnapshot.status == status_filter)
+    if search and search.strip():
+        pat = f"%{search.strip()}%"
+        q = q.filter(
+            HungProcessSnapshot.application_name.ilike(pat)
+            | HungProcessSnapshot.trigger_reason.ilike(pat)
+        )
+    rows = q.order_by(HungProcessSnapshot.triggered_at.desc()).limit(limit).all()
+    return [snapshot_to_dict(r) for r in rows]
+
+
+@router.get("/hung-snapshots/{snapshot_id}")
+def get_hung_snapshot_detail(
+    snapshot_id: int,
+    db: Session = Depends(get_db),
+) -> Dict[str, Any]:
+    """Retrieve full thread & coroutine traceback details for a hung-process snapshot."""
+    from app.models.apm import HungProcessSnapshot
+    from app.services.hung_snapshot_service import snapshot_to_dict
+
+    snap = (
+        db.query(HungProcessSnapshot)
+        .filter(HungProcessSnapshot.id == snapshot_id)
+        .first()
+    )
+    if snap is None:
+        raise HTTPException(status_code=404, detail="Hung-process snapshot not found.")
+    return snapshot_to_dict(snap, include_traces=True)
