@@ -204,14 +204,14 @@ export default function Navbar() {
         {/* Right Actions */}
         <div className="hidden items-center gap-3 md:flex">
           <Link
-            to="/dashboard"
+            to="/login"
             className="rounded-lg px-3.5 py-2 text-sm font-medium text-[#C5D1E3] transition-colors hover:text-[#E5ECF5]"
           >
             Sign In
           </Link>
           <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
             <Link
-              to="/dashboard"
+              to="/register"
               className="group inline-flex items-center gap-1.5 rounded-lg bg-[#45D6C5] px-4 py-2 text-sm font-semibold text-[#080D18] shadow-sm shadow-[#45D6C5]/15 transition-all hover:bg-[#5DE0D1] hover:shadow-[#45D6C5]/20"
             >
               Get Started
