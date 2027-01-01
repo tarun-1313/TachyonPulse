@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.db.session import check_database_connection, get_db
@@ -217,3 +218,26 @@ def get_monitoring_reports(
         )
 
     return rows
+
+
+@router.get("/reports/export", response_class=HTMLResponse)
+def export_html_report(
+    report_type: str = Query(default="overall"),
+    app_name: Optional[str] = Query(default=None),
+    days: int = Query(default=7, ge=1, le=365),
+    download: bool = Query(default=False),
+    db: Session = Depends(get_db),
+) -> HTMLResponse:
+    """Generate a standalone, offline-ready, sanitized HTML performance report."""
+    from app.services.html_report_service import generate_html_report
+
+    html_body = generate_html_report(
+        db, report_type=report_type, app_name=app_name, days=days
+    )
+    headers = {}
+    if download:
+        safe_type = "".join(c for c in report_type if c.isalnum() or c in {"-", "_"}) or "overall"
+        headers["Content-Disposition"] = (
+            f'attachment; filename="tachyonpulse-{safe_type}-report.html"'
+        )
+    return HTMLResponse(content=html_body, headers=headers)
