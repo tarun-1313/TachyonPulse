@@ -1,15 +1,19 @@
 import React, { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 import DashboardLayout from "./components/layout/DashboardLayout";
+import { AuthProvider } from "./context/AuthContext";
 import { useBackendHealth } from "./hooks/useBackendHealth";
 import AlertsPage from "./pages/AlertsPage";
 import DifferentialAnalysisPage from "./pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "./pages/FlameGraphsPage";
 import IncidentsPage from "./pages/IncidentsPage";
 import LandingPage from "./pages/LandingPage";
+import Login from "./pages/Login";
 import OverviewPage from "./pages/OverviewPage";
 import PythonProfilerPage from "./pages/PythonProfilerPage";
 import RecommendationsPage from "./pages/RecommendationsPage";
+import Register from "./pages/Register";
 import ReportsPage from "./pages/ReportsPage";
 import ServiceMapPage from "./pages/ServiceMapPage";
 import SettingsPage from "./pages/SettingsPage";
@@ -21,18 +25,23 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
 
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route
-          element={
-            <DashboardLayout
-              backendHealth={backendHealth}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-            />
-          }
-        >
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route
+            element={
+              <ProtectedRoute>
+                <DashboardLayout
+                  backendHealth={backendHealth}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                />
+              </ProtectedRoute>
+            }
+          >
           <Route
             path="/dashboard"
             element={<OverviewPage backendHealth={backendHealth} />}
@@ -76,5 +85,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
+    </AuthProvider>
   );
 }
