@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Bell,
   ChevronDown,
+  LogOut,
   Menu,
   RefreshCw,
   Search,
@@ -10,6 +11,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Topbar({
   pageTitle,
@@ -19,8 +21,28 @@ export default function Topbar({
   onMenuClick,
 }) {
   const { status, healthData, refresh } = backendHealth;
+  const { displayName, email, photoURL, logout } = useAuth();
+  const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [photoURL]);
+
+  const initials = (displayName || "D")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
+  const handleLogout = async () => {
+    setProfileOpen(false);
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const isConnected = status === "connected";
   const isChecking = status === "checking";
@@ -125,24 +147,36 @@ export default function Topbar({
             aria-haspopup="menu"
             className="flex items-center gap-2 rounded-[10px] border border-white/[0.08] bg-[#111C2D] px-2.5 py-1.5 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#1D2B40]"
           >
-            <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#648CFF]/15 text-[#648CFF]">
-              <User className="h-3.5 w-3.5" />
-            </div>
-            <span className="hidden sm:inline">Developer</span>
+            {photoURL && !imgError ? (
+              <img
+                src={photoURL}
+                alt={displayName}
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className="h-6 w-6 rounded-full object-cover"
+              />
+            ) : (
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#648CFF]/20 text-[10px] font-semibold text-[#648CFF]">
+                {initials || <User className="h-3.5 w-3.5" />}
+              </div>
+            )}
+            <span className="hidden max-w-[120px] truncate sm:inline">
+              {displayName}
+            </span>
             <ChevronDown className="h-3.5 w-3.5 text-[#8E9FB8]" />
           </button>
 
           {profileOpen && (
             <div
               role="menu"
-              className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-white/[0.08] bg-[#111C2D] p-1.5 shadow-2xl"
+              className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-white/[0.08] bg-[#111C2D] p-1.5 shadow-2xl"
             >
               <div className="border-b border-white/[0.07] px-3 py-2">
-                <p className="text-xs font-semibold text-[#E5ECF5]">
-                  Developer Workspace
+                <p className="truncate text-xs font-semibold text-[#E5ECF5]">
+                  {displayName}
                 </p>
-                <p className="text-[11px] text-[#8E9FB8]">
-                  Branch: Tarun &middot; Week 2
+                <p className="truncate text-[11px] text-[#8E9FB8]">
+                  {email || "Authenticated Session"}
                 </p>
               </div>
               <Link
@@ -154,6 +188,15 @@ export default function Topbar({
                 <Settings className="h-3.5 w-3.5 text-[#8E9FB8]" />
                 Platform Settings
               </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                role="menuitem"
+                className="mt-0.5 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#F16D83] transition-colors hover:bg-[#F16D83]/10"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </button>
             </div>
           )}
         </div>
