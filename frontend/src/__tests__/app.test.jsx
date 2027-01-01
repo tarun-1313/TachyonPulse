@@ -1,8 +1,14 @@
 import React from "react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import App from "../App";
+import LoginForm from "../components/auth/LoginForm";
+import ProtectedRoute from "../components/auth/ProtectedRoute";
+import RegisterForm from "../components/auth/RegisterForm";
+import Topbar from "../components/layout/Topbar";
+import * as authContextModule from "../context/AuthContext";
+import * as authServiceModule from "../services/authService";
 import AlertsPage from "../pages/AlertsPage";
 import DifferentialAnalysisPage from "../pages/DifferentialAnalysisPage";
 import FlameGraphsPage from "../pages/FlameGraphsPage";
@@ -18,6 +24,27 @@ import OverviewPage from "../pages/OverviewPage";
 import { mergeSamplesIntoTree } from "../utils/flameTreeMerge";
 import { validateWebsiteInput, TARGET_TYPES } from "../utils/urlValidator";
 import * as apiModule from "../services/api";
+
+vi.mock("../context/AuthContext", async () => {
+  const actual = await vi.importActual("../context/AuthContext");
+  return {
+    ...actual,
+    AuthProvider: ({ children }) => <>{children}</>,
+    useAuth: vi.fn(() => ({
+      user: { uid: "test-uid", email: "dev@tachyonpulse.local" },
+      loading: false,
+      isAuthenticated: true,
+      displayName: "Tarun Dev",
+      email: "dev@tachyonpulse.local",
+      photoURL: null,
+      emailVerified: true,
+      firebaseConfigured: true,
+      configError: "",
+      getIdToken: vi.fn().mockResolvedValue("mock-token"),
+      logout: vi.fn().mockResolvedValue(undefined),
+    })),
+  };
+});
 
 vi.mock("../services/api", async () => {
   const actual = await vi.importActual("../services/api");
@@ -272,10 +299,10 @@ describe("App Navigation", () => {
 
     render(<App />);
     expect(
-      screen.getByText(/See Inside Your Application\./i)
+      screen.getByText(/Complete Visibility Into/i)
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Explore the Platform"));
+    fireEvent.click(screen.getByText("Explore Platform"));
     await waitFor(() => {
       expect(screen.getByText("Total Websites")).toBeInTheDocument();
     });
@@ -659,6 +686,106 @@ describe("Advanced APM Pages", () => {
       expect(
         screen.getByText("Blocking sleep inside async route")
       ).toBeInTheDocument();
+    });
+  });
+});
+
+describe("Firebase Authentication", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("redirects unauthenticated users from ProtectedRoute to /login", () => {
+    authContextModule.useAuth.mockReturnValueOnce({
+      isAuthenticated: false,
+      loading: false,
+    });
+    render(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <Routes>
+          <Route path="/login" element={<div>Login Gate</div>} />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <div>Secret Dashboard</div>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(screen.getByText("Login Gate")).toBeInTheDocument();
+    expect(screen.queryByText("Secret Dashboard")).not.toBeInTheDocument();
+  });
+
+  it("validates LoginForm and maps Firebase errors cleanly", async () => {
+    const spy = vi
+      .spyOn(authServiceModule, "loginWithEmail")
+      .mockRejectedValueOnce({ code: "auth/wrong-password" });
+
+    render(
+      <MemoryRouter>
+        <LoginForm />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "dev@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "wrongpass" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Incorrect email or password. Please try again.")
+      ).toBeInTheDocument();
+    });
+    spy.mockRestore();
+  });
+
+  it("validates RegisterForm password mismatch and displays user profile + logout in Topbar", async () => {
+    render(
+      <MemoryRouter>
+        <RegisterForm />
+      </MemoryRouter>
+    );
+    fireEvent.change(screen.getByLabelText("Full name"), {
+      target: { value: "Tarun" },
+    });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "tarun@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "secret123" },
+    });
+    fireEvent.change(screen.getByLabelText("Confirm password"), {
+      target: { value: "different" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+    expect(screen.getByText("Passwords do not match.")).toBeInTheDocument();
+
+    const logoutMock = vi.fn().mockResolvedValue(undefined);
+    authContextModule.useAuth.mockReturnValue({
+      displayName: "Tarun Dev",
+      email: "dev@tachyonpulse.local",
+      photoURL: null,
+      logout: logoutMock,
+    });
+    render(
+      <MemoryRouter>
+        <Topbar
+          pageTitle="Overview"
+          backendHealth={{ status: "connected", healthData: {}, refresh: vi.fn() }}
+        />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByText("Tarun Dev"));
+    fireEvent.click(screen.getByText("Sign Out"));
+    await waitFor(() => {
+      expect(logoutMock).toHaveBeenCalledTimes(1);
     });
   });
 });
