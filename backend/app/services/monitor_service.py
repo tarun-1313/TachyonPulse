@@ -194,6 +194,31 @@ def record_check_result(
     db.commit()
     db.refresh(result)
     db.refresh(website)
+
+    try:
+        from app.services.hung_snapshot_service import (
+            evaluate_health_timeout_for_snapshot,
+            record_health_recovery,
+        )
+
+        if resolved_status == "timeout":
+            evaluate_health_timeout_for_snapshot(
+                db,
+                target_name=website.name,
+                status_detail="timeout",
+                error_message=error_message,
+                website_id=website.id,
+                timeout_ms=response_time_ms,
+            )
+        elif is_online:
+            record_health_recovery(
+                db,
+                target_name=website.name,
+                website_id=website.id,
+            )
+    except Exception:
+        pass
+
     return result
 
 
