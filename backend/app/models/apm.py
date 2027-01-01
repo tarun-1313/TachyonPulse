@@ -261,3 +261,43 @@ class PerformanceRecommendation(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class HungProcessSnapshot(Base):
+    """One-shot diagnostic thread & coroutine snapshot captured on qualifying health-check timeouts."""
+
+    __tablename__ = "hung_process_snapshots"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    incident_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("incidents.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    agent_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("agents.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    website_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("websites.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    application_name: Mapped[str] = mapped_column(String(160), nullable=False, index=True)
+    process_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    trigger_reason: Mapped[str] = mapped_column(String(240), nullable=False)
+    dedup_key: Mapped[str] = mapped_column(String(240), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="pending", index=True
+    )  # pending | captured | failed | recovered
+    triggered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    captured_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recovered_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    collection_duration_ms: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    thread_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    coroutine_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    threads_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    coroutines_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
