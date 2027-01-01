@@ -16,6 +16,7 @@ from app.models import (  # noqa: F401
     ApmService,
     BlockingFinding,
     FlamegraphProfile,
+    HungProcessSnapshot,
     Incident,
     IncidentEvent,
     MonitoringResult,
