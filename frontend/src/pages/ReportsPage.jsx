@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { FileBarChart2, RefreshCw } from "lucide-react";
+import { Download, Eye, FileBarChart2, RefreshCw } from "lucide-react";
 import StatusBadge from "../components/common/StatusBadge";
 import { dashboardService } from "../services/api";
 
 export default function ReportsPage({ searchQuery = "" }) {
   const [rows, setRows] = useState([]);
   const [days, setDays] = useState(7);
+  const [reportType, setReportType] = useState("overall");
+  const [reportApp, setReportApp] = useState("");
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [previewing, setPreviewing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -28,6 +32,31 @@ export default function ReportsPage({ searchQuery = "" }) {
   useEffect(() => {
     loadReports();
   }, [loadReports]);
+
+  const handlePreviewHtml = async () => {
+    setPreviewing(true);
+    try {
+      setError("");
+      const html = await dashboardService.fetchHtmlReport({
+        reportType,
+        appName: reportApp,
+        days,
+      });
+      setPreviewHtml(html);
+    } catch (err) {
+      setError(
+        err?.response?.data?.detail || err?.message || "Failed to generate HTML report."
+      );
+    } finally {
+      setPreviewing(false);
+    }
+  };
+
+  const downloadUrl = dashboardService.getHtmlReportDownloadUrl({
+    reportType,
+    appName: reportApp,
+    days,
+  });
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredRows = normalizedQuery
@@ -84,6 +113,81 @@ export default function ReportsPage({ searchQuery = "" }) {
           {error}
         </div>
       )}
+
+      {/* Exportable HTML Performance Reports */}
+      <div className="rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-semibold text-[#E5ECF5]">
+              Exportable HTML Performance Reports
+            </h3>
+            <p className="mt-0.5 text-xs text-[#8E9FB8]">
+              Generate offline-ready, print-friendly HTML reports backed by real stored telemetry.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Report type"
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+              className="rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-2.5 py-2 text-xs text-[#E5ECF5]"
+            >
+              <option value="overall">Overall Performance Summary</option>
+              <option value="availability">Website Availability Report</option>
+              <option value="performance">Application Performance Report</option>
+              <option value="profiling">Python Profiling Report</option>
+              <option value="blocking">Event Loop Blocking Report</option>
+              <option value="hung_snapshots">Hung-Process Diagnostic Report</option>
+              <option value="differential">Differential Analysis Report</option>
+              <option value="tracing">Distributed Request Tracing Report</option>
+            </select>
+            <input
+              type="text"
+              value={reportApp}
+              onChange={(e) => setReportApp(e.target.value)}
+              placeholder="Filter app (optional)..."
+              className="rounded-[10px] border border-white/[0.08] bg-[#0B1221] px-3 py-2 text-xs text-[#E5ECF5] placeholder-[#718096]"
+            />
+            <button
+              type="button"
+              onClick={handlePreviewHtml}
+              disabled={previewing}
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-3 py-2 text-xs font-medium text-[#E5ECF5] hover:bg-[#243650]"
+            >
+              <Eye className="h-3.5 w-3.5 text-[#648CFF]" />
+              {previewing ? "Generating..." : "Preview HTML"}
+            </button>
+            <a
+              href={downloadUrl}
+              download
+              className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#45D6C5] px-3 py-2 text-xs font-semibold text-[#080D18] hover:bg-[#5ce0d0]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export HTML Report
+            </a>
+          </div>
+        </div>
+        {previewHtml && (
+          <div className="mt-4 overflow-hidden rounded-lg border border-white/[0.08] bg-[#080D18]">
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-3 py-2 text-xs text-[#8E9FB8]">
+              <span>Report Preview</span>
+              <button
+                type="button"
+                onClick={() => setPreviewHtml("")}
+                className="text-xs text-[#E5ECF5] hover:text-[#45D6C5]"
+              >
+                Close Preview
+              </button>
+            </div>
+            <iframe
+              title="HTML Report Preview"
+              sandbox=""
+              srcDoc={previewHtml}
+              className="h-80 w-full border-0 bg-[#080D18]"
+            />
+          </div>
+        )}
+      </div>
 
       <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#111C2D] shadow-lg shadow-black/20">
         <div className="overflow-x-auto">
