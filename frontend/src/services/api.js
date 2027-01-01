@@ -55,6 +55,24 @@ export const dashboardService = {
     const response = await apiClient.get("/api/v1/dashboard/reports", { params });
     return response.data;
   },
+  async fetchHtmlReport({ reportType = "overall", appName = "", days = 7 } = {}) {
+    const params = { report_type: reportType, days };
+    if (appName && appName.trim()) params.app_name = appName.trim();
+    const response = await apiClient.get("/api/v1/dashboard/reports/export", {
+      params,
+      responseType: "text",
+    });
+    return response.data;
+  },
+  getHtmlReportDownloadUrl({ reportType = "overall", appName = "", days = 7 } = {}) {
+    const qs = new URLSearchParams({
+      report_type: reportType,
+      days: String(days),
+      download: "true",
+    });
+    if (appName && appName.trim()) qs.set("app_name", appName.trim());
+    return `${API_BASE_URL}/api/v1/dashboard/reports/export?${qs.toString()}`;
+  },
 };
 
 export const agentsService = {
@@ -73,8 +91,8 @@ export const agentsService = {
 };
 
 export const alertsService = {
-  async listAlerts() {
-    const response = await apiClient.get("/api/v1/alerts");
+  async listAlerts(params = {}) {
+    const response = await apiClient.get("/api/v1/alerts", { params });
     return response.data;
   },
   async resolveAlert(alertId) {
@@ -118,6 +136,22 @@ export const profilingService = {
   },
   async listFindings() {
     const response = await apiClient.get("/api/v1/profiling/findings");
+    return response.data;
+  },
+  async listHungSnapshots(params = {}) {
+    const response = await apiClient.get("/api/v1/profiling/hung-snapshots", {
+      params,
+    });
+    return response.data;
+  },
+  async getHungSnapshot(snapshotId) {
+    const response = await apiClient.get(
+      `/api/v1/profiling/hung-snapshots/${snapshotId}`
+    );
+    return response.data;
+  },
+  async getRuntimeCapabilities() {
+    const response = await apiClient.get("/api/v1/profiling/capabilities");
     return response.data;
   },
   getWebSocketUrl(sessionId) {
