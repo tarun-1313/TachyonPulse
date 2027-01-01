@@ -1,4 +1,5 @@
 import axios from "axios";
+import { auth } from "../firebase";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -9,6 +10,21 @@ export const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+});
+
+apiClient.interceptors.request.use(async (config) => {
+  if (auth?.currentUser) {
+    try {
+      const token = await auth.currentUser.getIdToken();
+      if (token) {
+        config.headers = config.headers || {};
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    } catch {
+      // Proceed without bearer token if token refresh fails
+    }
+  }
+  return config;
 });
 
 export async function fetchBackendHealth() {
