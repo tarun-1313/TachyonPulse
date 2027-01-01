@@ -377,6 +377,33 @@ if os.getenv("TACHYONPULSE_PROFILE") == "1":
                             self._post_json("/api/v1/apm/traces", trace_item)
                     except Exception:
                         pass
+
+                    try:
+                        encoded_name = quote(self.agent_name, safe="")
+                        pending = self._get_json(
+                            f"/api/v1/profiling/hung-snapshots/pending?agent_name={encoded_name}"
+                        )
+                        if pending and isinstance(pending, dict) and pending.get("id"):
+                            from profiler.hung_dump import collect_hung_process_dump
+
+                            dump = collect_hung_process_dump(
+                                loop=self._loop,
+                                exclude_thread_ids=self._profiler_thread_ids,
+                            )
+                            self._post_json(
+                                "/api/v1/profiling/hung-snapshots",
+                                {
+                                    "snapshot_id": pending["id"],
+                                    "agent_name": self.agent_name,
+                                    "process_id": dump["process_id"],
+                                    "threads": dump["threads"],
+                                    "coroutines": dump["coroutines"],
+                                    "collection_duration_ms": dump["collection_duration_ms"],
+                                    "metadata": dump["metadata"],
+                                },
+                            )
+                    except Exception as exc:
+                        logger.debug("Hung snapshot check warning: %s", exc)
                 except Exception as exc:
                     now = time.monotonic()
                     if now - self._last_flush_err_log > 15.0:
