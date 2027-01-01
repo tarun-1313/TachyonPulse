@@ -3,6 +3,7 @@ import { MotionConfig } from "framer-motion";
 import DashboardShowcase from "../components/landing/DashboardShowcase";
 import FAQSection from "../components/landing/FAQSection";
 import FeaturesSection from "../components/landing/FeaturesSection";
+import FeatureVisualsSection from "../components/landing/FeatureVisualsSection";
 import FinalCTA from "../components/landing/FinalCTA";
 import Footer from "../components/landing/Footer";
 import HeroSection from "../components/landing/HeroSection";
@@ -23,6 +24,7 @@ export default function LandingPage() {
         <main className="relative z-10">
           <HeroSection />
           <DashboardShowcase />
+          <FeatureVisualsSection />
           <FeaturesSection />
           <PythonProfilingSection />
           <WorkflowSection />
