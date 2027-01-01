@@ -15,7 +15,12 @@ from app.models.apm import (
     Trace,
 )
 from app.models.monitoring_result import MonitoringResult
-from app.models.profiling import BlockingFinding, ProfilingComparison, ProfilingSession
+from app.models.profiling import (
+    BlockingFinding,
+    ProfilingComparison,
+    ProfilingComparisonResult,
+    ProfilingSession,
+)
 from app.models.website import Website
 from app.services.monitor_service import utc_now
 
@@ -202,11 +207,21 @@ def generate_html_report(
             .all()
         )
         if comps:
-            rows_html = [
-                f"<tr><td>#{c.id}</td><td>#{c.baseline_snapshot_id} vs #{c.comparison_snapshot_id}</td>"
-                f"<td>{c.regressed_count}</td><td>{c.improved_count}</td><td>{c.new_count}</td><td>{c.removed_count}</td></tr>"
-                for c in comps
-            ]
+            rows_html = []
+            for c in comps:
+                c_rows = (
+                    db.query(ProfilingComparisonResult)
+                    .filter(ProfilingComparisonResult.comparison_id == c.id)
+                    .all()
+                )
+                reg_cnt = sum(1 for r in c_rows if r.classification == "REGRESSED")
+                imp_cnt = sum(1 for r in c_rows if r.classification == "IMPROVED")
+                new_cnt = sum(1 for r in c_rows if r.classification == "NEW")
+                rem_cnt = sum(1 for r in c_rows if r.classification == "REMOVED")
+                rows_html.append(
+                    f"<tr><td>#{c.id}</td><td>#{c.baseline_snapshot_id} vs #{c.comparison_snapshot_id}</td>"
+                    f"<td>{reg_cnt}</td><td>{imp_cnt}</td><td>{new_cnt}</td><td>{rem_cnt}</td></tr>"
+                )
             sections.append(
                 "<section><h2>Differential Analysis Comparisons</h2>"
                 "<table><thead><tr><th>ID</th><th>Snapshots</th><th>Regressed</th><th>Improved</th><th>New</th><th>Removed</th></tr></thead>"
