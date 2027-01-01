@@ -6,6 +6,7 @@ from app.models.alert import Alert
 from app.models.apm import (
     AlertRule,
     ApmService,
+    HungProcessSnapshot,
     Incident,
     IncidentEvent,
     PerformanceRecommendation,
@@ -42,6 +43,7 @@ __all__ = [
     "ProfilingComparisonResult",
     "ApmService",
     "ServiceDependency",
+    "HungProcessSnapshot",
     "Trace",
     "Span",
     "AlertRule",
