@@ -1,7 +1,31 @@
 import React, { lazy, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { AlertTriangle, ArrowRight, CheckCircle2, Cpu, Flame, GitCompare, GitFork, Globe, Network, ShieldAlert, Sparkles } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Cpu,
+  Flame,
+  GitCompare,
+  GitFork,
+  Globe,
+  Network,
+  ShieldAlert,
+  Sparkles,
+} from "lucide-react";
+import FlameGraphViewer from "../dashboard/FlameGraphViewer";
 import { MOTION_EASE, Reveal } from "./MotionPrimitives";
 import { RadarRingsBackground } from "./CyberBackground";
 import Canvas3DWrapper from "./charts3d/Canvas3DWrapper";
@@ -27,6 +51,64 @@ const SHOWCASE_TABS = [
   { id: "alerts", label: "Intelligent Alerts", route: "/incidents", icon: ShieldAlert },
   { id: "recommendations", label: "Recommendations", route: "/recommendations", icon: Sparkles },
 ];
+
+const PROFILER_SERIES = [
+  { t: "10:00", cpu: 18, mem: 62 },
+  { t: "10:02", cpu: 24, mem: 64 },
+  { t: "10:04", cpu: 68, mem: 67 },
+  { t: "10:06", cpu: 41, mem: 68 },
+  { t: "10:08", cpu: 23, mem: 66 },
+];
+
+const DIFF_SERIES = [
+  { fn: "serialize()", commitA: 14, commitB: 38 },
+  { fn: "db_fetch()", commitA: 32, commitB: 28 },
+  { fn: "auth_jwt()", commitA: 19, commitB: 12 },
+];
+
+const SHOWCASE_FLAME_TREE = {
+  name: "root",
+  value: 100,
+  children: [
+    {
+      name: "uvicorn.run",
+      value: 100,
+      children: [
+        {
+          name: "GET /api/orders",
+          value: 68,
+          children: [
+            { name: "serialize_orders:42", value: 40, children: [] },
+            { name: "postgres.execute:88", value: 28, children: [] },
+          ],
+        },
+        {
+          name: "[async] Task-10;fetch_orders",
+          value: 32,
+          children: [{ name: "time.sleep:51", value: 22, children: [] }],
+        },
+      ],
+    },
+  ],
+};
+
+function TabHeader({ title, subtitle, route, label }) {
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
+      <div>
+        <h3 className="text-base font-semibold text-[#E5ECF5]">{title}</h3>
+        <p className="mt-1 text-xs text-[#94A3B8]">{subtitle}</p>
+      </div>
+      <Link
+        to={route}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] transition hover:bg-[#5ce0d0]"
+      >
+        Open {label}
+        <ArrowRight className="h-3.5 w-3.5" />
+      </Link>
+    </div>
+  );
+}
 
 export default function DashboardShowcase() {
   const [activeTab, setActiveTab] = useState("dashboard");
@@ -113,78 +195,215 @@ export default function DashboardShowcase() {
           </div>
 
           <div className="space-y-4 p-5">
-            {activeTab !== "dashboard" ? (
-              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-6">
-                {(() => {
-                  const tabObj = SHOWCASE_TABS.find((t) => t.id === activeTab) || SHOWCASE_TABS[0];
-                  const previews = {
-                    profiler: {
-                      title: "Python Process & Asyncio Profiler (Illustrative Preview)",
-                      summary: "Tracks connected Python agents, live CPU %, RSS memory, thread counts, and asyncio event-loop delay.",
-                      items: ["agent: inproc-api-worker · Connected", "CPU: 24.5% · RSS Memory: 68.4 MB", "Event-Loop Delay: 1.8 ms (Healthy)"],
-                    },
-                    flame: {
-                      title: "Interactive OS Thread & Async Flame Graphs (Illustrative Preview)",
-                      summary: "Streams folded stack profiles over WebSockets every 2 seconds to visualize coroutine await chains.",
-                      items: ["root -> [async] Task-10 -> fetch_orders() -> await db.execute()", "Sample Weight: 1,130 samples · Color-coded by function", "Supports Zoom, Search, Pause/Resume & Snapshot Export"],
-                    },
-                    tracing: {
-                      title: "Distributed Request Tracing Waterfall (Illustrative Preview)",
-                      summary: "Captures FastAPI HTTP spans, nested database queries, and external HTTP calls with sanitized headers.",
-                      items: ["GET /api/orders · HTTP 200 · 145.5 ms", "├─ SELECT * FROM orders (db) · 88.2 ms", "└─ POST /v1/charge (client) · 40.0 ms · authorization: [REDACTED]"],
-                    },
-                    differential: {
-                      title: "Snapshot Differential Analysis (Illustrative Preview)",
-                      summary: "Normalizes Commit A vs Commit B CPU share across durations and highlights NEW, REGRESSED, and IMPROVED functions.",
-                      items: ["Commit A (v1.4.0) vs Commit B (v1.4.1)", "REGRESSED: serialize_report() +18.4% CPU share", "Interactive Stack Trace Explorer with line-level context"],
-                    },
-                    "service-map": {
-                      title: "Observed Application Service Map (Illustrative Preview)",
-                      summary: "Builds directed service topology from real distributed traces — never fabricating unobserved dependencies.",
-                      items: ["orders-api (python_app) -> postgres-orders (database)", "orders-api (python_app) -> payments-gateway (external_http)", "Displays request counts, avg latency, error rate & zoom/pan"],
-                    },
-                    alerts: {
-                      title: "Intelligent Alerts & Incident Management (Illustrative Preview)",
-                      summary: "Evaluates configurable threshold rules, deduplicates repeated breaches, and manages incident lifecycles.",
-                      items: ["Rule: Async Blocking Call (> 50 ms) · Warning", "Incident Status: Open -> Acknowledged -> Resolved", "Grouped occurrence counter + investigation timeline notes"],
-                    },
-                    recommendations: {
-                      title: "AI-Powered Performance Recommendations (Illustrative Preview)",
-                      summary: "Turns real CPU hotspots, slow DB spans, blocking calls, and regressions into evidence-backed next steps.",
-                      items: ["CONFIRMED: Blocking time.sleep detected in async route", "OBSERVED: Slow DB span SELECT * FROM orders (340.0 ms)", "One-click navigation to Trace, Flame Graph, or Differential Analysis"],
-                    },
-                  };
-                  const p = previews[activeTab];
-                  return (
-                    <div className="space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <h3 className="text-base font-semibold text-[#E5ECF5]">{p.title}</h3>
-                          <p className="mt-1 text-xs text-[#8E9FB8]">{p.summary}</p>
-                        </div>
-                        <Link
-                          to={tabObj.route}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#45D6C5] px-4 py-2 text-xs font-semibold text-[#080D18] hover:bg-[#5ce0d0]"
-                        >
-                          Open {tabObj.label}
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                        {p.items.map((line, i) => (
-                          <div
-                            key={i}
-                            className="rounded-lg border border-white/[0.06] bg-[#111C2D] p-3 font-mono text-xs text-[#E5ECF5]"
-                          >
-                            {line}
-                          </div>
-                        ))}
-                      </div>
+            {activeTab === "profiler" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="Python Process & Asyncio Profiler (Illustrative Preview)"
+                  subtitle="Visualizes live CPU utilization, RSS memory, active threads, and asyncio event-loop delay from connected Python agents."
+                  route="/profiler"
+                  label="Python Profiler"
+                />
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                  <div className="h-52 lg:col-span-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={PROFILER_SERIES}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
+                        <XAxis dataKey="t" stroke="#64748B" fontSize={11} />
+                        <YAxis stroke="#64748B" fontSize={11} />
+                        <Tooltip contentStyle={{ backgroundColor: "#080D18", borderColor: "rgba(255,255,255,0.1)", fontSize: 12 }} />
+                        <Area type="monotone" dataKey="cpu" name="CPU %" stroke="#45D6C5" fill="rgba(69,214,197,0.18)" strokeWidth={2} />
+                        <Area type="monotone" dataKey="mem" name="RSS MB" stroke="#A78BFA" fill="rgba(167,139,250,0.15)" strokeWidth={2} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="rounded-lg border border-white/[0.07] bg-[#111C2D] p-3">
+                      <p className="text-[11px] text-[#94A3B8]">Connected Process</p>
+                      <p className="mt-1 font-mono text-sm font-semibold text-[#45D6C5]">inproc-api-worker (PID 28360)</p>
                     </div>
-                  );
-                })()}
+                    <div className="rounded-lg border border-white/[0.07] bg-[#111C2D] p-3">
+                      <p className="text-[11px] text-[#94A3B8]">Event-Loop Delay</p>
+                      <p className="mt-1 font-mono text-sm font-semibold text-[#E5ECF5]">1.8 ms (Healthy)</p>
+                    </div>
+                    <div className="rounded-lg border border-white/[0.07] bg-[#111C2D] p-3">
+                      <p className="text-[11px] text-[#94A3B8]">Active Threads</p>
+                      <p className="mt-1 font-mono text-sm font-semibold text-[#648CFF]">6 OS Threads</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-            ) : (
+            )}
+
+            {activeTab === "flame" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="Interactive OS Thread & Async Flame Graphs (Illustrative Preview)"
+                  subtitle="Click any stack frame to zoom into expensive functions or search coroutine await chains."
+                  route="/flame-graphs"
+                  label="Flame Graphs"
+                />
+                <FlameGraphViewer flameTree={SHOWCASE_FLAME_TREE} />
+              </div>
+            )}
+
+            {activeTab === "tracing" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="Distributed Request Tracing Waterfall (Illustrative Preview)"
+                  subtitle="Follow requests from FastAPI endpoints through database queries and external HTTP calls with sanitized headers."
+                  route="/tracing"
+                  label="Distributed Tracing"
+                />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                  <div className="space-y-3 rounded-xl border border-white/[0.06] bg-[#111C2D] p-4 font-mono text-xs lg:col-span-8">
+                    {[
+                      { name: "GET /api/orders (orders-api)", left: "0%", width: "100%", ms: "145.5 ms", color: "bg-[#45D6C5]" },
+                      { name: "└ SELECT * FROM orders (postgres-orders)", left: "8%", width: "61%", ms: "88.2 ms (Slowest)", color: "bg-[#F5B85B]" },
+                      { name: "└ POST /v1/charge (payments-gateway)", left: "70%", width: "27%", ms: "40.0 ms", color: "bg-[#648CFF]" },
+                    ].map((sp) => (
+                      <div key={sp.name} className="space-y-1">
+                        <div className="flex justify-between text-[11px] text-[#E5ECF5]">
+                          <span>{sp.name}</span>
+                          <span className="text-[#94A3B8]">{sp.ms}</span>
+                        </div>
+                        <div className="h-3 rounded bg-[#080D18]">
+                          <div className={`h-full rounded ${sp.color}`} style={{ marginLeft: sp.left, width: sp.width }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-xl border border-white/[0.06] bg-[#111C2D] p-4 lg:col-span-4">
+                    <p className="text-xs font-semibold text-[#E5ECF5]">Sanitized Span Attributes</p>
+                    <pre className="mt-2 overflow-x-auto font-mono text-[11px] text-[#45D6C5]">
+{`{
+  "http.method": "GET",
+  "http.status_code": 200,
+  "authorization": "[REDACTED]"
+}`}
+                    </pre>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "differential" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="Snapshot Differential Analysis (Illustrative Preview)"
+                  subtitle="Compares normalized CPU share between Commit A and Commit B to surface regressed and improved functions."
+                  route="/differential"
+                  label="Differential Analysis"
+                />
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                  <div className="h-52 lg:col-span-2">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={DIFF_SERIES}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
+                        <XAxis dataKey="fn" stroke="#64748B" fontSize={11} />
+                        <YAxis stroke="#64748B" fontSize={11} unit="%" />
+                        <Tooltip contentStyle={{ backgroundColor: "#080D18", borderColor: "rgba(255,255,255,0.1)", fontSize: 12 }} />
+                        <Bar dataKey="commitA" name="Commit A %" fill="#648CFF" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="commitB" name="Commit B %" fill="#F16D83" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="space-y-3 text-xs">
+                    <div className="rounded-lg border border-[#F16D83]/30 bg-[#F16D83]/10 p-3 text-[#F16D83]">
+                      <strong>REGRESSED:</strong> serialize() +24.0% CPU share
+                    </div>
+                    <div className="rounded-lg border border-[#45D6C5]/30 bg-[#45D6C5]/10 p-3 text-[#45D6C5]">
+                      <strong>IMPROVED:</strong> auth_jwt() -7.0% CPU share
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "service-map" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="Observed Application Service Map (Illustrative Preview)"
+                  subtitle="Builds live dependency graphs from observed distributed traces without inventing edges."
+                  route="/service-map"
+                  label="Service Map"
+                />
+                <svg viewBox="0 0 640 180" className="h-44 w-full rounded-xl border border-white/[0.06] bg-[#080D18]">
+                  <path d="M 185 90 C 260 90, 290 45, 365 45" fill="none" stroke="#F5B85B" strokeWidth="2" strokeDasharray="6 4">
+                    <animate attributeName="stroke-dashoffset" from="20" to="0" dur="1.2s" repeatCount="indefinite" />
+                  </path>
+                  <path d="M 185 90 C 260 90, 290 135, 365 135" fill="none" stroke="#45D6C5" strokeWidth="2" strokeDasharray="6 4">
+                    <animate attributeName="stroke-dashoffset" from="20" to="0" dur="1.2s" repeatCount="indefinite" />
+                  </path>
+                  <g transform="translate(45,65)">
+                    <rect width="140" height="50" rx="10" fill="#111C2D" stroke="#45D6C5" strokeWidth="1.5" />
+                    <text x="14" y="24" className="fill-[#E5ECF5] text-[12px] font-semibold">orders-api</text>
+                    <text x="14" y="40" className="fill-[#94A3B8] text-[10px]">Python App · 42 ms</text>
+                  </g>
+                  <g transform="translate(365,20)">
+                    <rect width="170" height="50" rx="10" fill="#111C2D" stroke="#F5B85B" strokeWidth="1.5" />
+                    <text x="14" y="24" className="fill-[#E5ECF5] text-[12px] font-semibold">postgres-orders</text>
+                    <text x="14" y="40" className="fill-[#F5B85B] text-[10px]">Database · 185 ms</text>
+                  </g>
+                  <g transform="translate(365,110)">
+                    <rect width="170" height="50" rx="10" fill="#111C2D" stroke="#45D6C5" strokeWidth="1.5" />
+                    <text x="14" y="24" className="fill-[#E5ECF5] text-[12px] font-semibold">payments-gateway</text>
+                    <text x="14" y="40" className="fill-[#45D6C5] text-[10px]">External HTTP · 68 ms</text>
+                  </g>
+                </svg>
+              </div>
+            )}
+
+            {activeTab === "alerts" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="Intelligent Alerts & Incident Lifecycle (Illustrative Preview)"
+                  subtitle="Groups repeated threshold breaches into deduplicated incidents with full timeline tracking."
+                  route="/incidents"
+                  label="Intelligent Alerts"
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  {[
+                    { step: "1. Breach Detected", detail: "time.sleep() stalled loop ~55 ms", tone: "border-[#F16D83]/30 text-[#F16D83]" },
+                    { step: "2. Deduplicated", detail: "3 occurrences grouped into Incident #12", tone: "border-[#F5B85B]/30 text-[#F5B85B]" },
+                    { step: "3. Acknowledged", detail: "Developer added stack note", tone: "border-[#648CFF]/30 text-[#648CFF]" },
+                    { step: "4. Resolved", detail: "Replaced with await asyncio.sleep()", tone: "border-[#45D6C5]/30 text-[#45D6C5]" },
+                  ].map((item) => (
+                    <div key={item.step} className={`rounded-xl border bg-[#111C2D] p-4 ${item.tone}`}>
+                      <p className="text-xs font-semibold">{item.step}</p>
+                      <p className="mt-1.5 text-xs text-[#94A3B8]">{item.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {activeTab === "recommendations" && (
+              <div className="rounded-xl border border-white/[0.07] bg-[#0B1221] p-5">
+                <TabHeader
+                  title="AI-Powered Performance Recommendations (Illustrative Preview)"
+                  subtitle="Turns real profiling & trace evidence into clear root-cause guidance and one-click navigation."
+                  route="/recommendations"
+                  label="Recommendations"
+                />
+                <div className="rounded-xl border border-[#45D6C5]/25 bg-[#111C2D] p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-[#F5B85B]/15 px-2.5 py-0.5 text-xs font-medium text-[#F5B85B]">Warning</span>
+                    <span className="rounded-full bg-[#45D6C5]/15 px-2.5 py-0.5 text-xs font-medium text-[#45D6C5]">Confirmed</span>
+                    <span className="font-mono text-xs text-[#45D6C5]">async_tasks.py:45</span>
+                  </div>
+                  <h4 className="mt-2 text-sm font-semibold text-[#E5ECF5]">
+                    Blocking time.sleep detected in async function run_blocking_workload
+                  </h4>
+                  <ul className="mt-3 list-inside list-disc space-y-1 text-xs text-[#94A3B8]">
+                    <li>Inspect async_tasks.py:45 inside run_blocking_workload.</li>
+                    <li>Replace synchronous blocking calls with await asyncio.sleep() or asyncio.to_thread().</li>
+                    <li>Re-run Differential Analysis to confirm event-loop delay recovery.</li>
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "dashboard" && (
             <>
             {/* Top KPI Strip */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
