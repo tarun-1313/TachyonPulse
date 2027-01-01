@@ -17,17 +17,29 @@ export default function PythonProfilerPage() {
   const [selectedAgentId, setSelectedAgentId] = useState(null);
   const [metrics, setMetrics] = useState([]);
   const [findings, setFindings] = useState([]);
+  const [hungSnapshots, setHungSnapshots] = useState([]);
+  const [selectedSnapshot, setSelectedSnapshot] = useState(null);
+  const [snapshotSearch, setSnapshotSearch] = useState("");
+  const [snapshotStatusFilter, setSnapshotStatusFilter] = useState("all");
+  const [capabilities, setCapabilities] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadAgents = useCallback(async () => {
     try {
-      const [data, findingsList] = await Promise.all([
+      const [data, findingsList, snapsList, caps] = await Promise.all([
         agentsService.listAgents(),
         profilingService.listFindings(),
+        profilingService.listHungSnapshots({
+          search: snapshotSearch.trim() || undefined,
+          status_filter: snapshotStatusFilter !== "all" ? snapshotStatusFilter : undefined,
+        }),
+        profilingService.getRuntimeCapabilities().catch(() => null),
       ]);
       setAgents(data);
       setFindings(findingsList);
+      setHungSnapshots(snapsList || []);
+      if (caps) setCapabilities(caps);
       setError("");
       if (data.length > 0) {
         const targetId = selectedAgentId ?? data[0].id;
@@ -46,7 +58,16 @@ export default function PythonProfilerPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedAgentId]);
+  }, [selectedAgentId, snapshotSearch, snapshotStatusFilter]);
+
+  const handleViewSnapshot = async (snapshotId) => {
+    try {
+      const detail = await profilingService.getHungSnapshot(snapshotId);
+      setSelectedSnapshot(detail);
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Failed to load hung-process snapshot.");
+    }
+  };
 
   useEffect(() => {
     loadAgents();
@@ -257,6 +278,165 @@ export default function PythonProfilerPage() {
                 </p>
               </div>
             ))}
+          </div>
+        )}
+      </div>
+
+      {/* Hung-Process Diagnostic Snapshots */}
+      <div className="rounded-xl border border-white/[0.07] bg-[#111C2D] p-5 shadow-lg shadow-black/20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-[#E5ECF5]">
+              Hung-Process Diagnostic Snapshots
+            </h3>
+            <p className="mt-0.5 text-xs text-[#8E9FB8]">
+              One-shot thread &amp; coroutine tracebacks captured automatically on health-check timeouts.
+              {capabilities
+                ? ` Runtime: Python ${capabilities.python_version} (${capabilities.stack_visibility}).`
+                : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={snapshotSearch}
+              onChange={(e) => setSnapshotSearch(e.target.value)}
+              placeholder="Search app or trigger..."
+              className="rounded-[10px] border border-white/[0.08] bg-[#0B1221] px-3 py-1.5 text-xs text-[#E5ECF5] placeholder-[#718096]"
+            />
+            <select
+              aria-label="Snapshot status filter"
+              value={snapshotStatusFilter}
+              onChange={(e) => setSnapshotStatusFilter(e.target.value)}
+              className="rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1.5 text-xs text-[#E5ECF5]"
+            >
+              <option value="all">All Statuses</option>
+              <option value="captured">Captured</option>
+              <option value="pending">Pending</option>
+              <option value="recovered">Recovered</option>
+              <option value="failed">Failed</option>
+            </select>
+          </div>
+        </div>
+
+        {hungSnapshots.length === 0 ? (
+          <p className="mt-3 text-xs text-[#8E9FB8]">
+            No hung-process snapshots captured yet.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {hungSnapshots.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-white/[0.07] bg-[#0B1221] p-3"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <StatusBadge
+                      label={s.status.toUpperCase()}
+                      variant={
+                        s.status === "captured"
+                          ? "warning"
+                          : s.status === "failed"
+                            ? "error"
+                            : "neutral"
+                      }
+                    />
+                    <span className="text-xs font-semibold text-[#E5ECF5]">
+                      {s.application_name} (PID {s.process_id || "N/A"})
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#8E9FB8]">
+                    Trigger: {s.trigger_reason} &middot; {s.thread_count} threads / {s.coroutine_count} tasks
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleViewSnapshot(s.id)}
+                  className="rounded-lg bg-[#1D2B40] px-3 py-1.5 text-xs font-medium text-[#45D6C5] hover:bg-[#243650]"
+                >
+                  View Details
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {selectedSnapshot && (
+          <div className="mt-4 space-y-4 rounded-xl border border-[#45D6C5]/25 bg-[#080D18] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+              <div>
+                <h4 className="text-sm font-semibold text-[#E5ECF5]">
+                  Snapshot #{selectedSnapshot.id} · {selectedSnapshot.application_name}
+                </h4>
+                <p className="text-xs text-[#8E9FB8]">
+                  PID {selectedSnapshot.process_id || "N/A"} &middot; Incident #{selectedSnapshot.incident_id || "N/A"} &middot; Duration {selectedSnapshot.collection_duration_ms} ms
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedSnapshot(null)}
+                className="text-xs text-[#8E9FB8] hover:text-[#E5ECF5]"
+              >
+                Close
+              </button>
+            </div>
+
+            <div>
+              <h5 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#648CFF]">
+                Thread Tracebacks ({selectedSnapshot.threads?.length || 0})
+              </h5>
+              <div className="max-h-60 space-y-2 overflow-y-auto">
+                {(selectedSnapshot.threads || []).map((th, idx) => (
+                  <details
+                    key={idx}
+                    open={!th.is_profiler_thread && idx === 0}
+                    className="rounded-lg border border-white/[0.06] bg-[#111C2D] p-2.5 text-xs"
+                  >
+                    <summary className="cursor-pointer font-medium text-[#E5ECF5]">
+                      {th.thread_name} (TID {th.thread_id})
+                      {th.is_profiler_thread ? " [Profiler]" : ""} &middot; {th.frames?.length || 0} frames
+                    </summary>
+                    <div className="mt-2 space-y-1 pl-3 font-mono text-[11px]">
+                      {(th.frames || []).map((fr, fi) => (
+                        <div key={fi} className="text-[#8E9FB8]">
+                          <span className="text-[#45D6C5]">{fr.function_name}</span> at{" "}
+                          <span className="text-[#E5ECF5]">{fr.filename}:{fr.line_number}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h5 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#A78BFA]">
+                Coroutine Await Chains ({selectedSnapshot.coroutines?.length || 0})
+              </h5>
+              <div className="max-h-60 space-y-2 overflow-y-auto">
+                {(selectedSnapshot.coroutines || []).map((co, idx) => (
+                  <details
+                    key={idx}
+                    open={idx === 0}
+                    className="rounded-lg border border-white/[0.06] bg-[#111C2D] p-2.5 text-xs"
+                  >
+                    <summary className="cursor-pointer font-medium text-[#E5ECF5]">
+                      {co.task_name} ({co.coro_name}) ·{" "}
+                      <span className="text-[#A78BFA]">{co.task_state}</span>
+                    </summary>
+                    <div className="mt-2 space-y-1 pl-3 font-mono text-[11px]">
+                      {(co.await_chain || []).map((aw, ai) => (
+                        <div key={ai} className="text-[#8E9FB8]">
+                          <span className="text-[#A78BFA]">{aw.function_name}</span> [{aw.state}] at{" "}
+                          <span className="text-[#E5ECF5]">{aw.filename}:{aw.line_number}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
           </div>
         )}
       </div>
