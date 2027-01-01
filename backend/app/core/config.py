@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Union
+from typing import List, Optional, Union
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     MONITOR_TICK_SECONDS: int = 10
     AGENT_OFFLINE_THRESHOLD_SECONDS: int = 30
     ENABLE_BACKGROUND_MONITOR: bool = True
+    FIREBASE_AUTH_REQUIRED: bool = False
+    FIREBASE_PROJECT_ID: Optional[str] = None
 
     CORS_ORIGINS: Annotated[List[str], NoDecode] = [
         "http://localhost:5173",
