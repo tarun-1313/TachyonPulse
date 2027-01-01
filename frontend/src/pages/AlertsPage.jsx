@@ -5,12 +5,19 @@ import { alertsService } from "../services/api";
 
 export default function AlertsPage({ searchQuery = "" }) {
   const [alerts, setAlerts] = useState([]);
+  const [severityFilter, setSeverityFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [localSearch, setLocalSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadAlerts = useCallback(async () => {
     try {
-      const data = await alertsService.listAlerts();
+      const data = await alertsService.listAlerts({
+        severity: severityFilter !== "all" ? severityFilter : undefined,
+        status_filter: statusFilter !== "all" ? statusFilter : undefined,
+        search: (localSearch || searchQuery).trim() || undefined,
+      });
       setAlerts(data);
       setError("");
     } catch (err) {
@@ -22,7 +29,7 @@ export default function AlertsPage({ searchQuery = "" }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [severityFilter, statusFilter, localSearch, searchQuery]);
 
   useEffect(() => {
     loadAlerts();
@@ -37,7 +44,7 @@ export default function AlertsPage({ searchQuery = "" }) {
     }
   };
 
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const normalizedQuery = (localSearch || searchQuery).trim().toLowerCase();
   const filteredAlerts = normalizedQuery
     ? alerts.filter(
         (a) =>
@@ -62,14 +69,57 @@ export default function AlertsPage({ searchQuery = "" }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={loadAlerts}
-          className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-3 py-2 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#243650] sm:self-auto"
-        >
-          <RefreshCw className="h-3.5 w-3.5 text-[#45D6C5]" />
-          Refresh
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={localSearch}
+            onChange={(e) => setLocalSearch(e.target.value)}
+            placeholder="Search alerts..."
+            className="rounded-[10px] border border-white/[0.08] bg-[#0B1221] px-3 py-1.5 text-xs text-[#E5ECF5] placeholder-[#718096]"
+          />
+          <select
+            aria-label="Severity filter"
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            className="rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1.5 text-xs text-[#E5ECF5]"
+          >
+            <option value="all">All Severities</option>
+            <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="info">Info</option>
+          </select>
+          <select
+            aria-label="Status filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-2.5 py-1.5 text-xs text-[#E5ECF5]"
+          >
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          {(localSearch || severityFilter !== "all" || statusFilter !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setLocalSearch("");
+                setSeverityFilter("all");
+                setStatusFilter("all");
+              }}
+              className="rounded-[10px] bg-[#1D2B40] px-2.5 py-1.5 text-xs text-[#8E9FB8] hover:text-[#E5ECF5]"
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={loadAlerts}
+            className="inline-flex items-center gap-1.5 self-start rounded-[10px] border border-white/[0.08] bg-[#1D2B40] px-3 py-2 text-xs font-medium text-[#E5ECF5] transition-colors hover:bg-[#243650] sm:self-auto"
+          >
+            <RefreshCw className="h-3.5 w-3.5 text-[#45D6C5]" />
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error && (
