@@ -5,9 +5,9 @@ import { ArrowRight, ChevronDown, Menu, X } from "lucide-react";
 import { MOTION_EASE } from "./MotionPrimitives";
 
 const NAV_LINKS = [
-  { id: "features", label: "Features", href: "#features" },
+  { id: "showcase", label: "Features", href: "#showcase" },
   { id: "solutions", label: "Solutions", href: "#solutions" },
-  { id: "workflow", label: "How It Works", href: "#workflow" },
+  { id: "architecture", label: "How It Works", href: "#architecture" },
   { id: "faq", label: "Documentation", href: "#faq" },
 ];
 
@@ -26,7 +26,7 @@ export default function Navbar() {
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return undefined;
-    const ids = ["showcase", "python-profiling", "workflow", "features", "solutions", "faq"];
+    const ids = ["showcase", "performance-story", "architecture", "solutions", "faq"];
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
