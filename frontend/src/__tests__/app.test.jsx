@@ -7,7 +7,9 @@ import LoginForm from "../components/auth/LoginForm";
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 import RegisterForm from "../components/auth/RegisterForm";
 import Topbar from "../components/layout/Topbar";
-import DashboardShowcase from "../components/landing/DashboardShowcase";
+import DashboardShowcase, {
+  stageFromProgress,
+} from "../components/landing/DashboardShowcase";
 import HeroTopology from "../components/landing/HeroTopology";
 import WorkflowSection from "../components/landing/WorkflowSection";
 import * as authContextModule from "../context/AuthContext";
@@ -794,7 +796,18 @@ describe("Firebase Authentication", () => {
 });
 
 describe("Landing Showcase Zoom & System Architecture", () => {
-  it("zooms into features, updates the 01/06 progress indicator, and returns to overview", async () => {
+  it("maps scroll progress through all 00/06 to 06/06 stages and triggers smooth scroll navigation", async () => {
+    expect(stageFromProgress(0.02)).toBe(0);
+    expect(stageFromProgress(0.17)).toBe(1);
+    expect(stageFromProgress(0.3)).toBe(2);
+    expect(stageFromProgress(0.43)).toBe(3);
+    expect(stageFromProgress(0.56)).toBe(4);
+    expect(stageFromProgress(0.69)).toBe(5);
+    expect(stageFromProgress(0.82)).toBe(6);
+    expect(stageFromProgress(0.95)).toBe(0);
+
+    const scrollSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+
     render(
       <MemoryRouter>
         <DashboardShowcase />
@@ -802,24 +815,13 @@ describe("Landing Showcase Zoom & System Architecture", () => {
     );
 
     expect(screen.getByText("00 / 06")).toBeInTheDocument();
-    expect(screen.getByText("Command Center Overview")).toBeInTheDocument();
+    expect(screen.getByText("COMMAND CENTER OVERVIEW")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Start Zoom Tour"));
-    await waitFor(() => {
-      expect(screen.getByText("01 / 06")).toBeInTheDocument();
-      expect(screen.getByText("01 / 06 · Zoomed Inspection")).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByText("Explore Next Feature"));
-    await waitFor(() => {
-      expect(screen.getByText("02 / 06")).toBeInTheDocument();
-      expect(screen.getByText("02 / 06 · Zoomed Inspection")).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getAllByText("Back to Overview")[0]);
-    await waitFor(() => {
-      expect(screen.getByText("00 / 06")).toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByRole("button", { name: "01" }));
+    expect(scrollSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: "smooth" })
+    );
+    scrollSpy.mockRestore();
   });
 
   it("opens and closes the interactive architecture component inspector", async () => {
