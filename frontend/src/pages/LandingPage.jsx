@@ -8,7 +8,6 @@ import HeroSection from "../components/landing/HeroSection";
 import { GlobalCyberBackdrop } from "../components/landing/CyberBackground";
 import Navbar from "../components/landing/Navbar";
 import PerformanceStorySection from "../components/landing/PerformanceStorySection";
-import TechnologySection from "../components/landing/TechnologySection";
 import UseCasesSection from "../components/landing/UseCasesSection";
 import WorkflowSection from "../components/landing/WorkflowSection";
 
@@ -24,7 +23,6 @@ export default function LandingPage() {
           <PerformanceStorySection />
           <WorkflowSection />
           <UseCasesSection />
-          <TechnologySection />
           <FAQSection />
           <FinalCTA />
         </main>
