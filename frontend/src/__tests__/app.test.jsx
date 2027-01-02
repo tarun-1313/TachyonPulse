@@ -8,6 +8,7 @@ import ProtectedRoute from "../components/auth/ProtectedRoute";
 import RegisterForm from "../components/auth/RegisterForm";
 import Topbar from "../components/layout/Topbar";
 import DashboardShowcase from "../components/landing/DashboardShowcase";
+import HeroTopology from "../components/landing/HeroTopology";
 import WorkflowSection from "../components/landing/WorkflowSection";
 import * as authContextModule from "../context/AuthContext";
 import * as authServiceModule from "../services/authService";
@@ -836,5 +837,38 @@ describe("Landing Showcase Zoom & System Architecture", () => {
     await waitFor(() => {
       expect(screen.queryByText("Component Inspector")).not.toBeInTheDocument();
     });
+  });
+
+  it("renders organized HeroTopology nodes, detail panel, pause/resume, and reset view", async () => {
+    render(<HeroTopology />);
+
+    expect(screen.getByText("FastAPI Backend")).toBeInTheDocument();
+    expect(screen.getByText("Website Monitor")).toBeInTheDocument();
+    expect(screen.getByText("Local Agent")).toBeInTheDocument();
+    expect(screen.getByText("Python Profiler")).toBeInTheDocument();
+    expect(screen.getByText("PostgreSQL DB")).toBeInTheDocument();
+    expect(screen.getByText("External API")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Python Profiler"));
+    await waitFor(() => {
+      expect(
+        screen.getByText("Async-Aware Sampler (Illustrative Demo)")
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Pause Animation" }));
+    expect(
+      screen.getByRole("button", { name: "Resume Animation" })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset View" }));
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Async-Aware Sampler (Illustrative Demo)")
+      ).not.toBeInTheDocument();
+    });
+    expect(
+      screen.getByRole("button", { name: "Pause Animation" })
+    ).toBeInTheDocument();
   });
 });
