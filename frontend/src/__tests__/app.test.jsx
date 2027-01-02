@@ -7,6 +7,8 @@ import LoginForm from "../components/auth/LoginForm";
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 import RegisterForm from "../components/auth/RegisterForm";
 import Topbar from "../components/layout/Topbar";
+import DashboardShowcase from "../components/landing/DashboardShowcase";
+import WorkflowSection from "../components/landing/WorkflowSection";
 import * as authContextModule from "../context/AuthContext";
 import * as authServiceModule from "../services/authService";
 import AlertsPage from "../pages/AlertsPage";
@@ -786,6 +788,53 @@ describe("Firebase Authentication", () => {
     fireEvent.click(screen.getByText("Sign Out"));
     await waitFor(() => {
       expect(logoutMock).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
+describe("Landing Showcase Zoom & System Architecture", () => {
+  it("zooms into features, updates the 01/06 progress indicator, and returns to overview", async () => {
+    render(
+      <MemoryRouter>
+        <DashboardShowcase />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("00 / 06")).toBeInTheDocument();
+    expect(screen.getByText("Command Center Overview")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Start Zoom Tour"));
+    await waitFor(() => {
+      expect(screen.getByText("01 / 06")).toBeInTheDocument();
+      expect(screen.getByText("01 / 06 · Zoomed Inspection")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText("Explore Next Feature"));
+    await waitFor(() => {
+      expect(screen.getByText("02 / 06")).toBeInTheDocument();
+      expect(screen.getByText("02 / 06 · Zoomed Inspection")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getAllByText("Back to Overview")[0]);
+    await waitFor(() => {
+      expect(screen.getByText("00 / 06")).toBeInTheDocument();
+    });
+  });
+
+  it("opens and closes the interactive architecture component inspector", async () => {
+    render(<WorkflowSection />);
+
+    fireEvent.click(screen.getAllByText("Authenticated Local Agent")[0]);
+    await waitFor(() => {
+      expect(screen.getByText("Component Inspector")).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText("Python psutil, agent/local_agent.py")
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Back to Full Architecture"));
+    await waitFor(() => {
+      expect(screen.queryByText("Component Inspector")).not.toBeInTheDocument();
     });
   });
 });
