@@ -1,18 +1,22 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Github } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { CyberNetworkCanvas } from "./CyberBackground";
 import { Reveal } from "./MotionPrimitives";
 
 export default function FinalCTA() {
   return (
     <section className="relative overflow-hidden border-b border-white/[0.06] bg-[#0B1221] py-24">
+      <div className="pointer-events-none absolute inset-0 opacity-60">
+        <CyberNetworkCanvas density="low" />
+      </div>
       <div
         className="tp-aurora pointer-events-none absolute inset-x-0 top-0 left-1/2 h-72 max-w-2xl -translate-x-1/2 rounded-full bg-gradient-to-r from-[#648CFF]/15 to-[#A78BFA]/15 blur-[110px]"
         aria-hidden="true"
       />
 
-      <Reveal className="relative mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+      <Reveal className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
         <h2 className="text-3xl font-bold tracking-tight text-[#E5ECF5] sm:text-4xl">
           Stop Guessing.{" "}
           <span className="bg-gradient-to-r from-[#45D6C5] to-[#648CFF] bg-clip-text text-transparent">
@@ -20,8 +24,7 @@ export default function FinalCTA() {
           </span>
         </h2>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-[#C5D1E3] sm:text-base">
-          Bring website monitoring, Python profiling and distributed observability
-          together with TachyonPulse.
+          Bring monitoring, profiling and observability together with TachyonPulse.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
