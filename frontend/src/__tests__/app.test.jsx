@@ -299,7 +299,7 @@ describe("App Navigation", () => {
 
     render(<App />);
     expect(
-      screen.getByText(/Complete Visibility Into/i)
+      screen.getByRole("heading", { name: /Understand Every Layer/i })
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Explore Platform"));
